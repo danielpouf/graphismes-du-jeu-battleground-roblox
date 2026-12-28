@@ -23,6 +23,17 @@ Config.M1 = {
 Config.Block = { GuardMax = 100, GuardRegen = 14, BreakStun = 1.6 }
 Config.Dash = { Cooldown = 2, Speed = 85, Duration = 0.2, Invulnerable = 0.2 }
 
+-- Rendu. Passe un réglage à false s'il est trop lourd pour l'appareil visé.
+Config.Graphics = {
+	DetailedMeshes = true, -- relief, rugosité, feuillages, carrosseries, occlusion
+	SunShafts = true, -- rayons du soleil coupés par les arbres
+	MotionBlur = true, -- plusieurs instants par image au bord de la route
+	-- Ciel : importe assets/ciel/*.png dans Studio, puis colle ici les identifiants "rbxassetid://..."
+	SkySide = "",
+	SkyUp = "",
+	SkyDown = "",
+}
+
 export type Skill = {
 	Name: string,
 	Kind: string,

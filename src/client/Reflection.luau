@@ -7,6 +7,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local Landscape = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Landscape"))
 
+local Realism = require(script.Parent:WaitForChild("Realism"))
+
 local Reflection = {}
 local WATER = Landscape.WaterLevel
 local RANGE = 95 -- distance à la lagune en dessous de laquelle un objet est reflété
@@ -33,6 +35,9 @@ function Reflection.start()
 	if not map then
 		return
 	end
+	while not Realism.finished do
+		task.wait(0.2) -- on reflète les maillages détaillés, pas les blocs qu'ils remplacent
+	end
 	local folder = Instance.new("Folder")
 	folder.Name = "Reflets"
 	folder.Parent = workspace
@@ -42,11 +47,14 @@ function Reflection.start()
 	end
 
 	local function copy(source: BasePart): BasePart?
+		if source:GetAttribute("Masque") then
+			return nil
+		end
 		if source.Transparency >= 1 and source.Name ~= "Feuilles" and source.Name ~= "Tronc" then
 			return nil
 		end
 		source.Archivable = true
-		local clone = source:Clone()
+		local clone = Realism.twin(source) or source:Clone()
 		for _, child in clone:GetChildren() do
 			if not child:IsA("SpecialMesh") and not child:IsA("SurfaceAppearance") and not child:IsA("Decal") then
 				child:Destroy()
@@ -55,15 +63,25 @@ function Reflection.start()
 		clone.Anchored, clone.CanCollide, clone.CanQuery, clone.CanTouch, clone.CastShadow = true, false, false, false, false
 		clone.CFrame = mirror(source.CFrame)
 		clone.Color = source.Color:Lerp(Color3.fromRGB(24, 58, 70), 0.25) -- teinte de l'eau
+		local appearance = clone:FindFirstChildOfClass("SurfaceAppearance")
+		if appearance then
+			appearance.Color = appearance.Color:Lerp(Color3.fromRGB(24, 58, 70), 0.25)
+		end
 		clone.Parent = folder
 		return clone
 	end
 
 	-- Décor fixe
 	local parts: { BasePart }, bases: { CFrame }, sources: { BasePart } = {}, {}, {}
-	for _, group in { map:WaitForChild("Destructible"), map:WaitForChild("Decor") } do
+	local groups: { Instance } = { map:WaitForChild("Destructible"), map:WaitForChild("Decor") }
+	local detailed = workspace:FindFirstChild("Realisme")
+	if detailed then
+		table.insert(groups, detailed)
+	end
+	for _, group in groups do
 		for _, source in group:GetDescendants() do
-			if source:IsA("BasePart") and source.Name ~= "Marquage" and near(source.Position) then
+			-- dans Realisme, seuls les arbres et rochers ont un double renversé
+			if source:IsA("BasePart") and source.Name ~= "Marquage" and (group ~= detailed or Realism.reflects(source)) and near(source.Position) then
 				local clone = copy(source)
 				if clone then
 					table.insert(parts, clone)
