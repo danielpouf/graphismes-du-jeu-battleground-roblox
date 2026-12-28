@@ -1,0 +1,9 @@
+# Fichiers générés par Rojo
+*.rbxl
+*.rbxlx
+*.lock
+sourcemap.json
+
+# Secrets
+.env
+.env.*

@@ -1,0 +1,38 @@
+{
+  "name": "LagunaBattleground",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$properties": { "FallenPartsDestroyHeight": -150, "StreamingEnabled": false }
+    },
+    "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
+    "ServerScriptService": { "Server": { "$path": "src/server" } },
+    "StarterPlayer": {
+      "$properties": { "EnableMouseLockOption": true, "CameraMaxZoomDistance": 40 },
+      "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "ClockTime": 17.15,
+        "GeographicLatitude": 20,
+        "Brightness": 3,
+        "ExposureCompensation": 0.15,
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.35,
+        "EnvironmentDiffuseScale": 1,
+        "EnvironmentSpecularScale": 1,
+        "Ambient": [0.07, 0.08, 0.13],
+        "OutdoorAmbient": [0.33, 0.37, 0.5],
+        "ColorShift_Top": [0.35, 0.17, 0.04]
+      },
+      "Sky": { "$className": "Sky", "$properties": { "SunAngularSize": 14, "StarCount": 600 } },
+      "Atmosphere": { "$className": "Atmosphere", "$properties": {
+        "Density": 0.33, "Offset": 0.15, "Color": [0.95, 0.76, 0.6], "Decay": [0.45, 0.32, 0.4], "Glare": 0.55, "Haze": 1.7 } },
+      "SunRays": { "$className": "SunRaysEffect", "$properties": { "Intensity": 0.16, "Spread": 0.85 } },
+      "Bloom": { "$className": "BloomEffect", "$properties": { "Intensity": 0.45, "Size": 28, "Threshold": 1.6 } },
+      "Grade": { "$className": "ColorCorrectionEffect", "$properties": {
+        "Contrast": 0.12, "Saturation": 0.08, "TintColor": [1, 0.965, 0.92] } }
+    }
+  }
+}
