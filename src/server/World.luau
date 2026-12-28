@@ -4,7 +4,7 @@ local Landscape = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 
 local World = {}
 
-local SHELL = 12 -- épaisseur du sol ; creux dessous pour laisser voir les reflets de la lagune
+local THICKNESS = 4 -- épaisseur minimale du sol là où il est presque au niveau de l'eau
 local rng = Random.new(2024)
 
 local function make(class: string, props: { [string]: any }, parent: Instance?): any
@@ -42,7 +42,7 @@ local function buildTerrain()
 	terrain:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(108, 86, 62))
 	terrain:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(190, 164, 120))
 
-	local bottom, top, chunk, half = -32, 96, 64, Landscape.Half
+	local bottom, top, chunk, half = -96, 96, 64, Landscape.Half
 	local rows = (top - bottom) / 4
 	local n = chunk / 4
 	for cx = -half, half - chunk, chunk do
@@ -59,10 +59,13 @@ local function buildTerrain()
 					if Landscape.lagoonDistance(x, z) >= 1 then
 						local h = Landscape.height(x, z)
 						local material = Landscape.material(x, z)
+						-- Le dessous est le symétrique exact du dessus : vu à travers l'eau,
+						-- c'est le reflet des berges et des collines
+						local under = math.min(2 * Landscape.WaterLevel - h, h - THICKNESS)
 						for iy = 1, rows do
 							local low = bottom + (iy - 1) * 4
-							local fill = math.clamp((h - low) / 4, 0, 1)
-							if fill > 0 and low + 4 > h - SHELL then
+							local fill = math.clamp((math.min(h, low + 4) - math.max(under, low)) / 4, 0, 1)
+							if fill > 0 then
 								materials[ix][iy][iz] = material
 								occupancy[ix][iy][iz] = fill
 							end
@@ -79,9 +82,8 @@ local function buildTerrain()
 		end
 		task.wait()
 	end
-	pcall(function()
-		(terrain :: any).Decoration = true -- herbe 3D, si le script y a accès
-	end)
+	-- Nuages légers, éclairés par le soleil couchant
+	make("Clouds", { Cover = 0.52, Density = 0.32, Color = Color3.fromRGB(255, 214, 186) }, terrain)
 end
 
 -- Position libre, ni sur la route, ni dans la lagune, ni au centre de l'arène
@@ -100,6 +102,10 @@ local function tree(position: Vector3, parent: Instance)
 	local height = rng:NextNumber(13, 21)
 	local lean = CFrame.Angles(rng:NextNumber(-0.08, 0.08), rng:NextNumber(0, 6), rng:NextNumber(-0.08, 0.08))
 	local base = CFrame.new(position - Vector3.yAxis) * lean
+	-- Lus par Realism.luau pour poser le tronc et le feuillage détaillés
+	model:SetAttribute("Base", base)
+	model:SetAttribute("Hauteur", height)
+	model:SetAttribute("Teinte", Color3.fromHSV(rng:NextNumber(0.1, 0.2), rng:NextNumber(0.05, 0.3), rng:NextNumber(0.82, 1)))
 	part({
 		Name = "Tronc",
 		Shape = Enum.PartType.Cylinder,
@@ -121,6 +127,18 @@ local function tree(position: Vector3, parent: Instance)
 			Color = Color3.fromHSV(rng:NextNumber(0.13, 0.25), 0.62, rng:NextNumber(0.34, 0.46)),
 			CanCollide = false,
 		}, model)
+	end
+end
+
+local function tuft(p: Vector3, parent: Instance)
+	for _ = 1, 3 do
+		local h = rng:NextNumber(1.4, 2.8)
+		part({
+			Name = "Brin", Size = Vector3.new(0.18, h, 0.05), CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
+			CFrame = CFrame.new(p + Vector3.new(rng:NextNumber(-1, 1), h / 2 - 0.4, rng:NextNumber(-1, 1)))
+				* CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6), rng:NextNumber(-0.3, 0.3)),
+			Material = Enum.Material.Grass, Color = Color3.fromRGB(104, 118, 48),
+		}, parent)
 	end
 end
 
@@ -288,15 +306,22 @@ function World.build(): Folder
 		ruin(freeSpot(25, 110), destructible)
 	end
 	for _ = 1, 170 do
-		local p = freeSpot(12, 130)
-		for _ = 1, 3 do
-			local h = rng:NextNumber(1.4, 2.8)
+		tuft(freeSpot(12, 130), grass)
+	end
+
+	-- Bord de route : bornes et touffes d'herbe, qui filent quand on roule
+	for i = 0, 119 do
+		local a = i / 120 * math.pi * 2
+		local side = if i % 2 == 0 then 1 else -1
+		local r = Landscape.RoadRadius + side * (Landscape.RoadHalfWidth + 2 + rng:NextNumber(0, 2.5))
+		tuft(ground(math.cos(a) * r, math.sin(a) * r), grass)
+		if i % 4 < 2 then
+			local b = Landscape.RoadRadius + side * (Landscape.RoadHalfWidth + 1.2)
 			part({
-				Name = "Brin", Size = Vector3.new(0.18, h, 0.05), CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
-				CFrame = CFrame.new(p + Vector3.new(rng:NextNumber(-1, 1), h / 2 - 0.4, rng:NextNumber(-1, 1)))
-					* CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6), rng:NextNumber(-0.3, 0.3)),
-				Material = Enum.Material.Grass, Color = Color3.fromRGB(104, 118, 48),
-			}, grass)
+				Name = "Borne", Size = Vector3.new(0.5, 3, 0.5), CanCollide = false,
+				Position = ground(math.cos(a) * b, math.sin(a) * b) + Vector3.new(0, 0.9, 0),
+				Material = Enum.Material.Concrete, Color = Color3.fromRGB(226, 218, 200),
+			}, scenery)
 		end
 	end
 
@@ -310,7 +335,7 @@ function World.build(): Folder
 			local right = forward:Cross(up).Unit
 			part({
 				Name = "Marquage", Size = Vector3.new(0.6, 0.3, 7), CanCollide = false, CastShadow = false,
-				CFrame = CFrame.fromMatrix(p + up * 0.1, right, up),
+				CFrame = CFrame.fromMatrix(p + up * 0.15, right, up),
 				Material = Enum.Material.Concrete, Color = Color3.fromRGB(214, 206, 186),
 			}, scenery)
 		end

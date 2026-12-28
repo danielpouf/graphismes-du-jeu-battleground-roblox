@@ -1,8 +1,12 @@
--- Rendu : translucidité, phares volumétriques, flou de vitesse, étalonnage.
+-- Rendu : ciel, translucidité, phares volumétriques, mise au point, étalonnage.
 -- Le reste (ciel, ombres, brume, halo) est réglé dans Lighting.
 local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Realism = require(script.Parent:WaitForChild("Realism"))
 
 local Graphics = {}
 local player = Players.LocalPlayer
@@ -37,8 +41,8 @@ end
 
 -- Translucidité : feuilles et herbe s'illuminent quand le soleil est derrière elles
 local function translucency(map: Instance)
-	local groups: { { center: Vector3, parts: { { part: BasePart, base: Color3 } }, last: number } } = {}
-	local function add(center: Vector3, parts: { BasePart })
+	local groups: { { center: Vector3, parts: { { part: any, base: Color3 } }, last: number } } = {}
+	local function add(center: Vector3, parts: { any })
 		local list = {}
 		for _, p in parts do
 			table.insert(list, { part = p, base = p.Color })
@@ -50,12 +54,19 @@ local function translucency(map: Instance)
 	for _, model in map:WaitForChild("Destructible"):GetChildren() do
 		local leaves = {}
 		for _, p in model:GetChildren() do
-			if p.Name == "Feuilles" and p:IsA("BasePart") then
+			if p.Name == "Feuilles" and p:IsA("BasePart") and not p:GetAttribute("Masque") then
 				table.insert(leaves, p)
 			end
 		end
 		if leaves[1] then
 			add(leaves[1].Position, leaves)
+		end
+	end
+	local detailed = workspace:FindFirstChild("Realisme")
+	for _, crown in if detailed then detailed:GetChildren() else {} do
+		local appearance = crown:FindFirstChildOfClass("SurfaceAppearance")
+		if crown.Name == "FeuillesDetail" and crown:IsA("BasePart") and appearance then
+			add(crown.Position, { appearance })
 		end
 	end
 	local blades = map:WaitForChild("Herbes"):GetChildren()
@@ -169,8 +180,18 @@ end
 function Graphics.start()
 	vignette()
 	speedBlur()
+	if Config.Graphics.SkySide ~= "" then
+		local sky = Lighting:FindFirstChildOfClass("Sky") :: any
+		for _, face in { "SkyboxBk", "SkyboxFt", "SkyboxLf", "SkyboxRt" } do
+			sky[face] = Config.Graphics.SkySide
+		end
+		sky.SkyboxUp, sky.SkyboxDn = Config.Graphics.SkyUp, Config.Graphics.SkyDown
+	end
 	local map = workspace:WaitForChild("Map", 60)
 	if map then
+		while not Realism.finished do
+			task.wait(0.2)
+		end
 		task.spawn(headlights, map)
 		translucency(map)
 	end

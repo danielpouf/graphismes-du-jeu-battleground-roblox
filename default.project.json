@@ -3,7 +3,8 @@
   "tree": {
     "$className": "DataModel",
     "Workspace": {
-      "$properties": { "FallenPartsDestroyHeight": -150, "StreamingEnabled": false }
+      "$properties": { "FallenPartsDestroyHeight": -150, "StreamingEnabled": false },
+      "Terrain": { "$className": "Terrain", "$properties": { "Decoration": true } }
     },
     "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
     "ServerScriptService": { "Server": { "$path": "src/server" } },
@@ -14,6 +15,8 @@
     "Lighting": {
       "$properties": {
         "Technology": "Future",
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true,
         "ClockTime": 17.15,
         "GeographicLatitude": 20,
         "Brightness": 3,
