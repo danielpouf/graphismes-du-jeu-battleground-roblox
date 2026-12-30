@@ -3,7 +3,7 @@
   const { P: PP, head, prof, torso, arm, legs, INK, GO, GD, GL } = G.PERSO3; // 0 : le bouclé (voiture), 1 : la doudoune (stop), 2 : le costaud (camionnette)
   const { W, H, C, K, buf, screen, at, R, E, Q, L, shade, spr, sky, glyph, BAY, cl, seg, mix, out, back, rnd, into, reset, skew, px, inBox } = G.PIX;
   const { floor, ceil, min, max, abs, sin, cos, PI, hypot, round } = Math;
-  const INS = .9, DUR = 51.4, SCENES = [[0, 'Le rétro'], [5.5, 'Avance !'], [11, 'Le compteur'], [15, 'Limité à 30'], [19.7, 'Le stop'], [25, 'Vrooumm !'], [36.3, 'Micky']];
+  const INS = .9, WAIT = 3.8, DUR = 55.2, SCENES = [[0, 'Le rétro'], [5.5, 'Avance !'], [11, 'Le compteur'], [15, 'Limité à 30'], [19.7, 'Le stop'], [25, 'Vrooumm !'], [36.3, 'Micky']];
 
   // ---------- Textes ----------
   const MW = { M: ['1100011', '1110111', '1111111', '1101011', '1100011', '1100011', '1100011'] }; MW.W = [...MW.M].reverse();
@@ -85,7 +85,7 @@
     for (let i = 0; i < 170; i++) R(floor(rnd(i) * BW), 148 + floor(rnd(i + 500) * 31), 1 + floor(rnd(i + 9) * 3), 1, i % 2 ? K.roadD : K.roadL);
     for (let x = 0; x < BW; x += 48) { R(x + 6, 167, 26, 3, K.paper); R(x + 6, 170, 26, 1, K.g2); }
   });
-  let TG = 0; // temps réel ; les scènes 6 et 7 ignorent les INS secondes ajoutées à 25 s
+  let TG = 0; // temps réel ; les scènes 6 et 7 ignorent les INS et WAIT secondes ajoutées
   const mod = (a, n) => ((a % n) + n) % n;
   function strip(b, sc) { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = b.d[y * BW + mod(x + sc, BW)]; if (v) screen.d[y * W + x] = v; } }
   function cloud(x, y, s) { const a = K.paper, b = C('#f7cfb8'); E(x, y, 16 * s, 5 * s, b); E(x - 6 * s, y - 3 * s, 8 * s, 6 * s, a); E(x + 5 * s, y - 4 * s, 9 * s, 7 * s, a); E(x, y - 1, 15 * s, 4 * s, a); }
@@ -305,7 +305,7 @@
     }, INK);
     if (!o.full) spr(() => { R(GX - 27, 162, 54, 30, p.b.a); shade(p.b.a, () => { R(GX + 12, 160, 20, 30, p.b.d); R(GX - 1, 160, 2, 30, p.b.d); }); }, INK); // short
     at(GX, GY + 171 + br, () => torso(1), S, S);
-    at(GX, GY + br, () => head(1, t, o.talk && moving(t), { wide: o.wide, look: o.look, jaw: o.jaw }), S, S, o.talk ? sin(t * 5) * .03 : 0);
+    at(GX, GY + br, () => head(1, t, o.talk && moving(t), { wide: o.wide, look: o.look, jaw: o.jaw, shut: o.shut }), S, S, o.talk ? sin(t * 5) * .03 : 0);
     spr(() => { for (let i = 0; i <= 15; i++) { const k = i / 15; E(GX - 18 + k * 36, 100 + br + sin(k * PI) * 13, 2.1, 2.1, i % 2 ? GO : GD); } }, INK); // la grosse chaîne du dessin
     stihl(GX - 21, 125 + br, .86, K.o2);
   }
@@ -384,8 +384,9 @@
       if (a > .85) big('CLIC!', 110, 74, 4, 34.85, t, K.yel, K.navy, 0); return;
     }
     if (a < 4) { // toujours plein de poussière
-      const lk = a > 2.2 ? -2.4 : 0; roadside(t); dusty(() => guy(t, { wide: true, look: lk }), 0, true);
-      spr(() => { for (let i = 0; i < 9; i++) { const q = mod(t * .8 + rnd(i), 1); puff(GX - 34 + rnd(i + 5) * 68, 40 + rnd(i + 9) * 60 + q * 70, 2.6 * (1 - q), K.dstL, K.dst); } }, K.dstD);
+      const h = TG - 36.8, lk = a > 2.2 ? -2.4 : h > .5 && h < 1.2 ? -2.4 : h > 1.4 && h < 2.1 ? 2.4 : 0, shut = [.15, 1.27, 2.3, 2.55, 3.4].some(b => h > b && h < b + .12); roadside(t); dusty(() => guy(TG, { wide: true, look: lk, shut }), 0, true);
+      bubble(['...'], 160, 30, 222, 82, TG, 39, 40.4);
+      spr(() => { for (let i = 0; i < 9; i++) { const q = mod(TG * .8 + rnd(i), 1); puff(GX - 34 + rnd(i + 5) * 68, 40 + rnd(i + 9) * 60 + q * 70, 2.6 * (1 - q), K.dstL, K.dst); } }, K.dstD);
       if (a > 1.95) { big('DRING', 104, 26, 3, 35.95, t, K.yel, K.ink, .04); big('DRING!', 112, 54, 3, 36.7, t, K.yel, K.ink, .04); }
       if (a < 1.5) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((1.5 - a) * 50 > BAY[(y & 3) * 4 + (x & 3)] + 2) px(x, y, K.yelL); return; // éblouissement
     }
@@ -410,7 +411,8 @@
   const CUT = [5.5, 11, 15, 19.7, 38, 45.7], SC = [[5.5, scene1], [11, scene2], [15, scene3], [19.7, scene4], [25, scene5], [34, scene6], [99, scene7]];
   const tmp = new Uint32Array(W * H);
   function render(t) {
-    TG = t = mod(t, DUR); if (t > 25) t = max(25, t - INS); const DUR0 = DUR - INS; reset(); SC.find(s => t < s[0])[1](t);
+    TG = t = mod(t, DUR); if (t > 25) t = max(25, t - INS); if (t > 35.9) t = max(35.9, t - WAIT); const DUR0 = DUR - INS - WAIT; // WAIT : il attend tout seul avant Micky
+    reset(); SC.find(s => t < s[0])[1](t);
     const d = screen.d; let k = 0; if (t > 7.5 && t < 7.7 || t > 8.5 && t < 8.7 || t > 9.4 && t < 9.6) k = 3; if (t > 12.8 && t < 15) k = 1.5; if (t > 15.4 && t < 18.8) k = 1.2; if (t > 24.3 && t < 25) k = 2; if (t >= 25 && t < 26.2) k = 6 * (1 - (t - 25) / 1.2); if (t > 45.9 && t < 46.4) k = 3;
     if (k) { const f = floor(TG * 24), sx = round((rnd(f) - .5) * 2 * k), sy = round((rnd(f + 99) - .5) * 2 * k); tmp.set(d); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) d[y * W + x] = tmp[cl(y + sy, 0, H - 1) * W + cl(x + sx, 0, W - 1)]; }
     for (const c of CUT) { const q = 1 - abs(t - c) / .22; if (q > 0) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (abs(mod(x + y, 32) - 16) < q * 17) d[y * W + x] = K.ink; }
@@ -423,7 +425,7 @@
   function audio(rate) {
     const o = new Float32Array(floor(DUR * rate)); let sd = 1; const noise = () => (sd = (sd * 16807) % 2147483647) / 1073741824 - 1;
     const sq = p => p % 1 < .5 ? 1 : -1, tri = p => abs((p % 1) * 4 - 2) - 1, saw = p => (p % 1) * 2 - 1, pul = p => p % 1 < .25 ? 1 : -1, N = m => 440 * 2 ** ((m - 69) / 12);
-    const lag = x => x >= 25 ? x + INS : x; const tone = (t0, d, f, v, w = sq, dec = 1) => { let p = 0; const s = floor(lag(t0) * rate), n = floor(d * rate); for (let i = 0; i < n && s + i < o.length; i++) { const k = i / n; p += (typeof f === 'function' ? f(i / rate, k) : f) / rate; o[s + i] += w(p) * (typeof v === 'function' ? v(k) : v * (1 - k) ** dec) * min(1, i / rate * 200); } };
+    let raw = false; const lag = x => raw ? x : x >= 35.9 ? x + INS + WAIT : x >= 25 ? x + INS : x; const tone = (t0, d, f, v, w = sq, dec = 1) => { let p = 0; const s = floor(lag(t0) * rate), n = floor(d * rate); for (let i = 0; i < n && s + i < o.length; i++) { const k = i / n; p += (typeof f === 'function' ? f(i / rate, k) : f) / rate; o[s + i] += w(p) * (typeof v === 'function' ? v(k) : v * (1 - k) ** dec) * min(1, i / rate * 200); } };
     const hiss = (t0, d, v, lp) => { let y = 0; const s = floor(lag(t0) * rate), n = floor(d * rate); for (let i = 0; i < n && s + i < o.length; i++) { y += (noise() - y) * lp; o[s + i] += y * v(i / n); } };
     const hit = (t, d, v, lp) => hiss(t, d, k => v * (1 - k) ** 2, lp), flat = v => k => v * min(1, k * 20, (1 - k) * 20);
     const speak = (a, b, f, v) => { for (let x = a, i = 0; x < b; x += .085, i++) if (i % 6 !== 5) tone(x, .06, f * (1 + rnd(i + a) * .35), v, pul, .5); };
@@ -439,6 +441,7 @@
     [27.4, 27.75, 28.9].forEach(x => { tone(x, .07, 900, .09, tri); }); for (let x = 29.2; x < 33.4; x += .75) for (let i = 0; i < 4; i++) tone(x + i * .05, .035, 3900, .03, tri); // silence, grillons
     [31, 31.5, 31.7].forEach(x => { hit(x, .16, .9, .25); tone(x, .12, (a, k) => 190 - 70 * k, .1, saw); }); [57, 56, 55, 54].forEach((m, i) => tone(32.1 + i * .3, i === 3 ? .8 : .28, a => N(m) * (1 + sin(a * 36) * .012), .1, sq)); 
     tone(24.99, .8, (a, k) => 230 * (1 - k * .45) + 6 * sin(a * 70), k => .2 * sin(PI * min(1, k + .15)), saw); hiss(24.99, .95, k => .6 * sin(PI * k), .2); [24.6, 24.985].forEach(x => { tone(x, .28, 415, flat(.09), sq); tone(x, .28, 523, flat(.09), sq); }); // la bleue passe, klaxonnée
+    raw = true; for (let x = 36.6; x < 40.4; x += .75) for (let i = 0; i < 4; i++) tone(x + i * .05, .035, 3900, .035, tri); [39.2, 39.45, 39.7].forEach(x => tone(x, .1, 330, .06, tri)); raw = false; // seul avec les grillons
     // Micky : clic, sonnette, petit air de vélo, voix, choc
     hit(34.85, .05, 1.2, .8); tone(35.2, .12, 1300, .08, tri); const bell = x => { for (let i = 0; i < 9; i++) tone(x + i * .045, .09, i % 2 ? 2350 : 2790, .1, tri); }; [35.95, 36.7, 39.0, 47.9].forEach(bell);
     [60, 64, 67, 72, 71, 67, 64, 67, 65, 69, 72, 77, 76, 72, 67, 72].forEach((m, i) => { const x = 38.2 + i * .2; tone(x, .17, N(m + 12), .06, sq); tone(x, .15, N(i % 2 ? 55 : i < 8 ? 48 : 53), .13, tri); if (i % 2) hit(x, .05, .2, .9); });

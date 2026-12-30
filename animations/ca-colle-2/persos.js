@@ -68,7 +68,7 @@
   }
   const px2 = (x, y, q) => R(x, y, 1, 1, q);
   function eyes(i, x, y, w, blink, look = 0, o = {}) {
-    const p = P[i]; for (const f of [-1, 1]) { const X = f * x; if (o.wide) { E(X, y, 5, 5.4, INK); E(X, y, 4.2, 4.6, K.white); E(X + look, y, 1.6, 1.9, K.ink); continue; } if (blink) { R(X - w, y, w * 2, 1, p.s.e); continue; }
+    const p = P[i]; for (const f of [-1, 1]) { const X = f * x; if (o.wide) { if (o.shut) { E(X, y, 5, 5.4, p.s.d); R(X - 5, y, 10, 1.4, K.ink); continue; } E(X, y, 5, 5.4, INK); E(X, y, 4.2, 4.6, K.white); E(X + look, y, 1.6, 1.9, K.ink); continue; } if (blink) { R(X - w, y, w * 2, 1, p.s.e); continue; }
       R(X - w, y - 1, w * 2, 3, K.white); R(X - 1 + look, y - 1, 3, 3, i === 2 ? C('#4a6a8a') : C('#4a2c20')); R(X + look, y - 1, 1, 2, INK); R(X - w, y - 2, w * 2, 1, INK); R(X - w, y + 2, w * 2, 1, p.s.d); if (o.mad) { Q([X - f * 4, y - 3, X + f * 4, y - 3, X - f * 4, y + 1], p.s.d); L(X - f * 3, y + .2, X + f * 3, y - 1.6, 1, INK); } }
   }
   const strand = (pts, w, q) => { for (let k = 0; k < pts.length - 2; k += 2) L(pts[k], pts[k + 1], pts[k + 2], pts[k + 3], w, q); };
