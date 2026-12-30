@@ -123,22 +123,40 @@
       for (let x = 0; x < W; x++) { const u = (x - c) / hw; px(x, y, abs(u) < 1 ? (abs(u) > .94 ? K.paper : abs(u) < .025 && b ? K.paper : b ? K.road : K.roadD) : b ? K.grass : K.grassD); } }
   };
 
+  // ---------- Les trois personnages de la vidéo ----------
+  const AL = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!#$%&()*+,-./:;<=>?@[]^_{|}~';
+  const N = 0, TALK = 1, WIDE = 2, P1 = {}, P2 = {}, P3 = {}; // bouche fermée, ouverte, surpris ; P2 et P3 : agrandis en lissant les bords
+  function grow(a, n) { // Scale2x / Scale3x : agrandit le pixel art sans gros blocs
+    const w = a.w, h = a.h, o = { w: w * n, h: h * n, d: new Uint32Array(w * h * n * n) }, g = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : a.d[y * w + x];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const A = g(x - 1, y - 1), B = g(x, y - 1), c = g(x + 1, y - 1), D = g(x - 1, y), e = g(x, y), f = g(x + 1, y), q = g(x - 1, y + 1), u = g(x, y + 1), I = g(x + 1, y + 1), v = new Array(n * n).fill(e);
+      if (B !== u && D !== f) {
+        if (n === 2) { v[0] = D === B ? D : e; v[1] = B === f ? f : e; v[2] = D === u ? D : e; v[3] = u === f ? f : e; }
+        else { const db = D === B, bf = B === f, dh = D === u, hf = u === f; if (db) v[0] = D; if ((db && e !== c) || (bf && e !== A)) v[1] = B; if (bf) v[2] = f; if ((db && e !== q) || (dh && e !== A)) v[3] = D; if ((bf && e !== I) || (hf && e !== c)) v[5] = f; if (dh) v[6] = D; if ((dh && e !== I) || (hf && e !== q)) v[7] = u; if (hf) v[8] = f; }
+      }
+      v.forEach((k, i) => { o.d[(y * n + floor(i / n)) * o.w + x * n + i % n] = k; });
+    }
+    return o;
+  }
+  for (const [k, v] of Object.entries(G.PERSOS)) {
+    const p = v.pal.map(C), all = Uint32Array.from(v.d, c => c === ' ' ? 0 : p[AL.indexOf(c)]);
+    P1[k] = [0, 1, 2].map(i => ({ w: v.w, h: v.h, d: all.slice(i * v.w * v.h, (i + 1) * v.w * v.h) })); P2[k] = P1[k].map(a => grow(a, 2)); P3[k] = P1[k].map(a => grow(a, 3));
+  }
+  function perso(a, x, y, flip, ok, step = 1) { // flip : regarde à droite ; ok(x, y) : découpe éventuelle
+    x = round(x); y = round(y); for (let j = 0; j < a.h; j += step) for (let i = 0; i < a.w; i += step) { const c = a.d[j * a.w + (flip ? a.w - 1 - i : i)], X = x + i / step, Y = y + j / step; if (c && (!ok || ok(X, Y))) px(X, Y, c); }
+  }
+  const moving = t => floor(t * 9) % 2;
+
   // ---------- La camionnette et la voiture, de profil ----------
   function wheel2(x, y, r, a) { E(x, y, r, r, K.d4); E(x, y, r * .62, r * .62, K.w3); E(x, y, r * .5, r * .5, K.w2); for (let i = 0; i < 5; i++) L(x, y, x + cos(a + i * 1.257) * r * .5, y + sin(a + i * 1.257) * r * .5, 1.4, K.w4); E(x, y, 2, 2, K.d2); }
-  function driver(x, y, talk) { // le conducteur qui râle, regard à droite
-    Q([x - 16, y + 26, x - 10, y + 13, x + 8, y + 13, x + 14, y + 26], K.o2); R(x - 4, y + 7, 9, 8, K.tan2); E(x, y, 12, 13, K.tan1); shade(K.tan1, () => E(x - 10, y + 4, 6, 14, K.tan2)); Q([x + 10, y - 2, x + 17, y + 4, x + 10, y + 5], K.tan1);
-    Q([x - 14, y + 5, x - 16, y - 8, x - 12, y - 17, x - 6, y - 14, x - 2, y - 20, x + 3, y - 14, x + 9, y - 17, x + 10, y - 9, x + 2, y - 7, x - 4, y - 4, x - 6, y + 5], K.hr); L(x - 8, y - 12, x + 2, y - 13, 1.4, K.hrL);
-    E(x - 4, y + 2, 2.4, 3.4, K.tan2); R(x + 5, y - 4, 5, 4, K.white); R(x + 8, y - 3, 2, 3, K.ink); L(x + 3, y - 8, x + 11, y - 5, 2, K.ink);
-    if (talk) { E(x + 8, y + 8, 4, 4.4, K.mouth); R(x + 5, y + 5, 7, 2, K.white); } else L(x + 5, y + 9, x + 11, y + 8, 1.6, K.mouth);
-  }
   function van(x, y, t, talk) {
     const j = round(sin(t * 31) * .9);
     spr(() => at(round(x), y, () => {
       at(0, j, () => {
         Q([-90, -106, 90, -106, 104, -102, 132, -66, 146, -56, 149, -38, 149, -13, -90, -13], K.w1);
         shade(K.w1, () => { R(-90, -30, 250, 20, K.w2); R(-90, -106, 200, 3, K.white); R(-90, -44, 250, 6, K.o2); Q([134, -66, 150, -56, 150, -46, 136, -56], K.w2); });
-        Q([60, -97, 93, -97, 119, -64, 119, -57, 60, -57], K.d3); Q([63, -94, 91, -94, 114, -64, 114, -60, 63, -60], K.glass); 
-        const dx = 84, dy = -78; inBox([63, -96, 48, 37], () => driver2(dx, dy, talk)); L(68, -66, 74, -92, 2, K.white);
+        Q([60, -97, 93, -97, 119, -64, 119, -57, 60, -57], K.d3); Q([63, -94, 91, -94, 114, -64, 114, -60, 63, -60], K.glass);
+
         Q([99, -99, 105, -97, 131, -65, 124, -63], K.glassD); L(104, -94, 126, -67, 1.4, K.white);
         R(56, -100, 1, 86, K.w3); R(124, -56, 1, 26, K.w3); R(62, -49, 9, 3, K.w4); Q([119, -72, 127, -76, 129, -62, 121, -61], K.d2);
         R(138, -50, 10, 11, K.yelL); R(138, -50, 10, 2, K.white); R(128, -19, 24, 7, K.d1); R(142, -34, 7, 9, K.d2); for (const q of [-32, -29]) R(143, q, 6, 1, K.w3);
@@ -146,8 +164,9 @@
       });
       wheel2(110, -14, 16, t * 26); wheel2(-20, -14, 16, t * 26);
     }));
+    const X = round(x), Y = y + j; perso(P1.quatre[talk], X + 60, Y - 96, true, (a, b) => { const u = a - X, v = b - Y; return u >= 63 && v >= -94 && v < -60 && u < 91 + (v + 94) * .76; });
+    L(X + 66, Y - 66, X + 69, Y - 78, 1.4, K.white);
   }
-  function driver2(x, y, talk) { at(x, y, () => driver(0, 0, talk)); }
   function car(x, y, t, sc = 1) {
     const j = round(sin(t * 27 + 2));
     spr(() => at(round(x), y, () => {
@@ -155,17 +174,17 @@
         Q([0, -20, 3, -36, 14, -41, 30, -62, 78, -62, 100, -41, 124, -34, 129, -20, 127, -10, 2, -10], K.t1); shade(K.t1, () => { R(0, -20, 130, 12, K.t2); R(0, -13, 130, 5, K.t3); R(28, -62, 52, 2, K.white); });
         Q([15, -40, 30, -59, 37, -59, 27, -40], K.d2); Q([31, -40, 40, -58, 56, -58, 56, -40], K.glassD); Q([59, -40, 59, -58, 76, -58, 94, -40], K.glassD);
         shade(K.glassD, () => { L(86, -40, 92, -56, 2, K.glass); L(34, -40, 42, -56, 2, K.glass); });
-        inBox([59, -57, 34, 17], () => { E(72, -46, 7, 8, K.sk1); R(78, -46, 2, 3, K.sk2); Q([60, -38, 60, -52, 65, -57, 74, -57, 77, -52, 71, -51, 69, -44, 70, -38], K.b2); L(63, -52, 62, -40, 1.4, K.b3); R(74, -48, 3, 3, K.ink); R(70, -47, 4, 1, K.ink); R(75, -42, 3, 1, K.lip); });
         R(57, -40, 1, 28, K.t3); R(62, -34, 7, 2, K.t3); R(1, -34, 6, 9, K.red); R(1, -34, 6, 2, C('#ff9a8a')); R(121, -31, 7, 7, K.yelL); R(-3, -17, 10, 6, K.d1); R(121, -17, 10, 6, K.d1); R(-4, -9, 8, 3, K.w4);
         E(26, -11, 14, 13, K.d3); E(100, -11, 14, 13, K.d3);
       });
       wheel2(26, -10, 11, t * 30); wheel2(100, -10, 11, t * 30);
     }, sc, sc));
+    const X = round(x), Y = y + j; perso(P1.un[N], X + 59, Y - 58, true, (a, b) => { const u = a - X, v = b - Y; return u >= 59 && v >= -57 && v < -40 && u < 76 + (v + 57) * 1.05; }, 2);
   }
   function vanFace(x, y, s, t, flash) { // vue de face (dans le rétro), origine au sol
     at(x, y, () => {
       R(-27, -8, 13, 10, K.d4); R(14, -8, 13, 10, K.d4); Q([-29, -40, -25, -72, 25, -72, 29, -40, 30, -6, -30, -6], K.w1); shade(K.w1, () => { R(-32, -14, 64, 9, K.w2); R(-32, -30, 64, 4, K.o2); });
-      Q([-25, -42, -21, -67, 21, -67, 25, -42], K.d2); E(9, -50, 8, 9, K.tan1); Q([0, -53, 1, -62, 9, -66, 17, -61, 18, -53, 9, -57], K.hr); L(3, -54, 8, -51, 1.6, K.ink); L(11, -51, 16, -54, 1.6, K.ink); E(9, -45, 3, 2.4, K.mouth);
+      Q([-25, -42, -21, -67, 21, -67, 25, -42], K.d2); E(9, -52, 11, 12, C('#4a2a1c')); E(9, -49, 7.5, 9, K.tan1); Q([-1, -50, 0, -61, 9, -65, 18, -61, 19, -50, 15, -56, 10, -59, 3, -55], C('#6b3d26')); L(3, -54, 8, -51, 1.6, K.ink); L(11, -51, 16, -54, 1.6, K.ink); E(9, -45, 3, 2.4, K.mouth);
       R(-37, -46, 7, 11, K.d2); R(30, -46, 7, 11, K.d2); R(-13, -25, 26, 11, K.d3); for (let i = 0; i < 3; i++) R(-11, -23 + i * 3, 22, 1, K.w3);
       E(-21, -20, 6, 5, flash ? K.white : K.yelL); E(21, -20, 6, 5, flash ? K.white : K.yelL);
     }, s, s);
@@ -192,20 +211,16 @@
       inBox([152, 28, 110, 50], () => vanFace(207 + sin(t * 5) * 3, mix(62, 82, k), mix(.32, .74, out(k)), t, fl)); L(158, 72, 170, 32, 1.6, K.white);
     }));
     if (fl && k > .5) { glow(207 - 16, 67 + j, 9, K.white); glow(207 + 16, 67 + j, 9, K.white); }
-    // volant et conductrice de dos
+    // volant et conducteur
     spr(() => at(0, j, () => {
       let p; for (let i = 0; i <= 30; i++) { const a = i / 30 * PI * 2, q = [104 + cos(a) * 25 + sin(a) * 5, 148 + sin(a) * 33]; if (p) L(...p, ...q, 6, K.d4); p = q; } L(104, 148, 84, 150, 6, K.d4); L(104, 148, 122, 140, 5, K.d4); E(103, 148, 9, 10, K.d1);
     }));
     const look = seg(t, .9, 1.2) * (1 - seg(t, 4.4, 4.7));
-    spr(() => at(round(look * 3), j, () => {
-      Q([-10, 190, -6, 150, 20, 136, 60, 138, 80, 152, 84, 190], K.top); shade(K.top, () => Q([-10, 190, -10, 140, 14, 140, 18, 190], K.topD));
-      L(68, 154, 92, 160, 15, K.top); L(92, 160, 116, 124, 9, K.sk2); E(118, 121, 7, 6, K.sk1); for (let i = 0; i < 3; i++) R(114, 118 + i * 3, 9, 1, K.sk3);
-      E(52, 98, 26, 28, K.sk2); Q([72, 92, 80 + look * 3, 101, 74, 106], K.sk2); // profil
-      L(70, 90, 82, 91, 1.6, K.ink); L(66, 91, 72, 90, 2, K.ink); E(75, 92, 3, 3.6, K.ink); E(75, 92, 1.8, 2.4, K.white); L(68, 84, 78, 88, 2, K.b4); L(68, 112, 76, 111 + (floor(t * 9) % 2 && t > 1.3 && t < 4 ? 3 : 0), 2, K.lip);
-      Q([10, 164, 12, 90, 22, 74, 40, 66, 60, 68, 74, 80, 67, 84, 62, 100, 62, 126, 66, 158, 52, 168, 44, 160, 34, 170, 24, 160], K.b2);
-      shade(K.b2, () => { for (let i = 0; i < 9; i++) L(20 + i * 5, 74 + abs(i - 5) * 3, 14 + i * 6, 168, 1.6, i % 3 ? K.b3 : K.b1); E(42, 78, 17, 4, K.b1); Q([8, 170, 8, 90, 16, 80, 19, 170], K.b3); });
+    perso(P2.un[t > 1.3 && t < 4 && moving(t) ? TALK : N], 2 + look * 3, 54 + j, true);
+    spr(() => at(round(look * 3), j, () => { // son bras sur le volant
+      L(47, 142, 72, 160, 17, C('#2a2d38')); L(71, 161, 79, 156, 13, K.o2); L(76, 158, 114, 126, 10, C('#f0ac7c')); L(80, 160, 112, 132, 3, C('#c9805a')); E(117, 122, 7.5, 6.5, C('#f7bd90')); for (let i = 0; i < 3; i++) R(113, 119 + i * 3, 9, 1, C('#c9805a'));
     }));
-    bubble(["QUES CE QU'IL", 'ME COLLE LUI !'], 6, 12, 66, 66, t, 1.2, 4.9);
+    bubble(["QUES CE QU'IL", 'ME COLLE LUI !'], 6, 8, 70, 62, t, 1.2, 4.9);
   }
   function rr2(x, y, w, h, r, c) { R(x + r, y, w - 2 * r, h, c); R(x, y + r, w, h - 2 * r, c); for (const a of [x + r, x + w - r]) for (const b of [y + r, y + h - r]) E(a, b, r, r, c); }
 
@@ -215,7 +230,7 @@
     const bump = [2.1, 3.1, 4].reduce((s, b) => s + max(0, 1 - abs(a - b) * 5), 0), vx = mix(-190, 18, back(seg(a, .1, 1.2))) + bump * 10, cx = 188 + sin(t * 3) * 3 + bump * 6;
     speed(W + 10, 20, 140, -1, t, 9); speed(150, 30, 120, -1, t + 3, 7);
     spr(() => { for (let i = 0; i < 14; i++) { const q = mod(t * 2.4 + i / 14, 1); puff(cx - 6 - q * 60, 160 - q * 10, 3 + q * 7, K.paper, K.g1); puff(vx - 70 - q * 50, 164 - q * 12, 4 + q * 8, K.paper, K.g1); } }, C('#8d87ab'));
-    car(cx, 165, t); van(vx, 170, t, a > 1.3 && a < 4.6 && floor(t * 9) % 2);
+    car(cx, 165, t); van(vx, 170, t, a > 1.3 && a < 4.6 && moving(t) ? TALK : N);
     if (bump > .3) for (let i = 0; i < 7; i++) { const q = -1.6 + i * .5; L(170 + cos(q) * 8, 128 + sin(q) * 8, 170 + cos(q) * 18, 128 + sin(q) * 18, 2, K.yel); }
     bubble(['AVANCE LAA !'], 40, 12, 92, 66, t, 6.7, 10.7, K.red);
     const bp = seg(a, 1.9, 2.1) * (floor((a - 1.9) * 2.2) % 2 ? .86 : 1); if (bp > 0 && a < 5.3) {
@@ -239,54 +254,35 @@
   }
   const wideC = (s, cx, y, c) => wide(s, round(cx - len(s) / 2), y, c);
 
-  // ---------- Case 4 : la conductrice ----------
+  // ---------- Case 4 : le conducteur ----------
   function scene4(t) {
     const a = t - 15, j = round(sin(t * 28) * 1.2), z = 1 + .06 * out(seg(a, 0, .4)); street(-t * 300, t);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (y < 24 || y > 128 || x > 236 && x < 252 || x < 14 || x + y * .1 > 316 || (x > 88 && x < 104)) px(x, y, y < 24 ? K.d2 : x > 236 || x < 14 || y > 128 ? K.d3 : K.d2);
     R(0, 128, W, 3, K.d1); for (let i = 0; i < 9; i++) { const f = floor(t * 14), y = 34 + rnd(i + f) * 88; L(256 + rnd(i * 3 + f) * 20, y, 290 + rnd(i * 5 + f) * 20, y + 8, 1.2, K.white); }
     spr(() => { rr2(82, 58, 30, 130, 9, K.d1); rr2(156, 58, 30, 130, 9, K.d1); }); // siège
-    const open = a > .5 && a < 3.7 ? (floor(t * 9) % 2 ? 1 : .45) : .35;
-    spr(() => at(134, 100 + j, () => {
-      Q([-52, -20, -46, -58, -20, -78, 22, -78, 48, -56, 54, -18, 56, 30, 44, 44, 34, 36, -36, 36, -46, 46, -56, 30], K.b3); // cheveux derrière
-      R(-13, 34, 26, 30, K.sk3); Q([-62, 90, -56, 66, -30, 57, -13, 54, 0, 62, 13, 54, 30, 57, 58, 66, 64, 90], K.top); shade(K.top, () => { Q([30, 50, 70, 60, 70, 90, 38, 90], K.topD); }); Q([-13, 50, 0, 63, 13, 50], K.sk2);
-      Q([-38, -30, -34, -52, 0, -64, 34, -52, 38, -30, 37, 8, 27, 32, 10, 48, 0, 50, -10, 48, -27, 32, -37, 8], K.sk1); shade(K.sk1, () => { Q([22, -60, 44, -60, 44, 40, 6, 52, 24, 28, 31, 0], K.sk2); Q([-40, -60, 40, -60, 40, -36, 0, -44, -40, -36], K.sk2); E(-24, 13, 9, 5, C('#ff9f8a')); E(23, 13, 8, 5, C('#ff8f7a')); });
-      // sourcils, yeux mi-clos, lunettes
-      L(-34, -27, -8, -16, 4, K.b4); L(34, -27, 8, -16, 4, K.b4); L(-3, -22, -2, -15, 1.4, K.sk3); L(3, -22, 2, -15, 1.4, K.sk3);
-      for (const f of [-1, 1]) {
-        rr2(f * 19 - 16, -14, 32, 24, 7, K.d4); rr2(f * 19 - 14, -12, 28, 20, 6, C('#fff3e6')); shade(C('#fff3e6'), () => { rr2(f * 19 - 14, -12, 28, 20, 6, f > 0 ? K.sk2 : K.sk1); });
-        E(f * 19, 0, 10, 5.5, K.white); E(f * 19 + (a > 2 ? 2 : 0), 0, 4.6, 5, C('#3f7fc0')); E(f * 19 + (a > 2 ? 2 : 0), 0, 2.4, 3, K.ink); R(f * 19 - 11, -7, 22, 5, f > 0 ? K.sk2 : K.sk1); L(f * 19 - 11, -2, f * 19 + 11, -2, 2, K.ink); L(f * 19 - 9, 6, f * 19 - 3, -9, 1.3, K.white);
-      }
-      L(-4, -5, 4, -5, 2.4, K.d4); L(-35, -5, -40, -8, 2.4, K.d4); L(35, -5, 40, -8, 2.4, K.d4);
-      L(-3, 15, -1, 17, 1.6, K.sk3); L(3, 15, 1, 17, 1.6, K.sk3);
-      { const h = 5 + open * 8, y = 31; Q([-15, y - h * .6, -8, y - h * .8, 8, y - h * .8, 15, y - h * .6, 17, y + h * .8, 10, y + h, -10, y + h, -17, y + h * .8], K.lip); Q([-13, y - h * .5, 13, y - h * .5, 14, y + h * .7, -14, y + h * .7], K.mouth); shade(K.mouth, () => { R(-14, y - h * .5, 28, min(5, h * .6), K.white); R(-14, y + h * .7 - min(4, h * .5), 28, 5, K.white); for (let i = -10; i < 12; i += 5) R(i, y - h, 1, h * 2, K.g2); }); }
-      // mèches de devant, raie au milieu
-      Q([2, -72, -10, -60, -26, -40, -36, -12, -40, 22, -52, 36, -56, 8, -54, -30, -44, -60, -22, -80], K.b2); Q([-2, -72, 12, -60, 28, -40, 36, -12, 40, 20, 52, 36, 58, 8, 54, -30, 46, -58, 24, -80], K.b2); Q([-24, -78, 0, -86, 26, -78, 4, -68, -4, -68], K.b2);
-      shade(K.b2, () => { for (let i = 0; i < 6; i++) { L(-4 - i * 5, -74 + i * 2, -42 - i * 2.4, 26 - i * 4, 1.4, i % 2 ? K.b1 : K.b3); L(4 + i * 5, -74 + i * 2, 42 + i * 2.4, 26 - i * 4, 1.4, i % 2 ? K.b3 : K.b1); } });
-    }, z, z));
-    if (a > .4) { const s = 1 + sin(t * 14) * .15; spr(() => at(170, 42 + j, () => { for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { L(x * 3, y * 8, x * 3, y * 3, 2.6, K.red); L(x * 3, y * 3, x * 8, y * 3, 2.6, K.red); } }, s, s), K.white); } // veine
-    if (a > .4) spr(() => { for (let i = 0; i < 6; i++) { const q = mod(t * 2 + i / 6, 1); puff((i % 2 ? 74 : 194) + (i % 2 ? -1 : 1) * q * 26, 84 - q * 26, 9 * sin(q * PI), K.white, K.g1); } }, K.g3);
-    bubble(["C'EST LIMITÉ", 'À 30 ENFOIRÉ !'], 206, 26, 158, 124, t, 15.4, 19.4, K.red);
+    const PX = 42 + round(sin(t * 5) * 1.5), PY = 14 + j - round(out(seg(a, 0, .4)) * 4), op = a > .5 && a < 3.7 && moving(t);
+    perso(P3.un[N], PX, PY, true);
+    at(PX + 104, PY + 84, () => { // il serre les dents
+      const h = op ? 9 : 5; E(0, 0, 11, 9, C('#f0ac7c'));
+      spr(() => { Q([-12, -h, 9, -h + 1, 13, 0, 9, h + 1, -11, h, -14, 0], K.lip); });
+      shade(K.lip, () => { Q([-10, -h + 2, 8, -h + 3, 10, 0, 8, h - 1, -9, h - 2, -11, 0], K.white); }); R(-10, op ? -2 : 0, 20, op ? 4 : 1, K.mouth); for (let i = -7; i < 9; i += 4) shade(K.white, () => R(i, -h, 1, 2 * h, K.g2));
+    }, 1, 1, .06);
+    if (a > .4) { const s = 1 + sin(t * 14) * .15; spr(() => at(66, 40 + j, () => { for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { L(x * 3, y * 8, x * 3, y * 3, 2.6, K.red); L(x * 3, y * 3, x * 8, y * 3, 2.6, K.red); } }, s, s), K.white); } // veine
+    if (a > .4) spr(() => { for (let i = 0; i < 6; i++) { const q = mod(t * 2 + i / 6, 1); puff((i % 2 ? 44 : 176) + (i % 2 ? -1 : 1) * q * 26, 74 - q * 26, 9 * sin(q * PI), K.white, K.g1); } }, K.g3);
+    bubble(["C'EST LIMITÉ", 'À 30 ENFOIRÉ !'], 206, 20, 158, 100, t, 15.4, 19.4, K.red);
   }
 
   // ---------- L'auto-stoppeur ----------
   const gb = buf(W, H);
-  function guy(t, o) { // buste, bras tendu vers la gauche, pouce levé
-    const jy = o.wave ? sin(t * 7) * 3 : 0, hx = 236, br = sin(t * 2.5) * .8;
-    L(222, 118 + br, 178, 122 + jy * .5, 17, K.d3); L(182, 122 + jy * .5, 140, 116 + jy, 11, K.tan1); shade(K.tan1, () => { L(186, 128 + jy * .5, 140, 122 + jy, 5, K.tan2); });
-    rr2(118, 107 + jy, 23, 19, 5, K.tan1); L(131, 109 + jy, 130, 94 + jy, 7, K.tan1); for (let i = 0; i < 3; i++) L(119, 112 + i * 5 + jy, 130, 112 + i * 5 + jy, 1.2, K.tan3); E(142, 118 + jy, 3, 6.5, K.goldD); E(142, 117 + jy, 2, 5, K.gold);
-    at(0, br, () => {
-      Q([196, 190, 202, 122, 212, 110, 232, 104, 244, 104, 264, 110, 276, 122, 284, 190], K.d2); shade(K.d2, () => { Q([256, 100, 290, 100, 290, 190, 264, 190], K.d4); L(214, 112, 206, 132, 2, K.d1); });
-      L(273, 126, 284, 156, 17, K.d3); L(284, 158, 280, 186, 11, K.tan2); R(228, 86, 17, 22, K.tan3); Q([226, 104, 247, 104, 237, 113], K.tan2);
-      for (let i = 0; i <= 12; i++) { const k = i / 12, x = 222 + k * 30, y = 106 + sin(k * PI) * 15; E(x, y, 2.4, 2.4, i % 2 ? K.gold : K.goldD); }
-      stihl(209, 134, 1.15, K.o2);
-      const h = o.turn || 0; // tête
-      E(hx - 23 + h, 68, 5, 8, K.tan2); E(hx + 23 + h, 68, 5, 8, K.tan3); E(hx + 24, 76, 1.6, 1.6, K.gold);
-      Q([hx - 22, 46, hx + 22, 46, hx + 23, 70, hx + 16, 88, hx + 5, 97, hx - 5, 97, hx - 16, 88, hx - 23, 70], K.tan1); shade(K.tan1, () => { Q([hx + 12, 40, hx + 30, 40, hx + 30, 92, hx + 2, 98, hx + 14, 80], K.tan2); R(hx - 25, 44, 50, 6, K.tan2); });
-      Q([hx - 24, 60, hx - 26, 42, hx - 19, 31, hx - 13, 33, hx - 9, 26, hx - 2, 31, hx + 5, 25, hx + 10, 31, hx + 18, 29, hx + 20, 36, hx + 27, 42, hx + 24, 60, hx + 20, 49, hx + 4, 46, hx - 8, 49, hx - 19, 49], K.hr); shade(K.hr, () => { for (let i = 0; i < 9; i++) L(hx - 20 + i * 5, 46, hx - 16 + i * 5, 34, 1.4, K.hrL); });
-      for (const f of [-1, 1]) { const x = hx + f * 10 + h; L(x - 6, 57 + (o.sad ? f * 1.5 : 0), x + 6, 57 - (o.sad ? f * 1.5 : 0), 2.4, K.hr); E(x, 65, 5.4, o.wide ? 5.4 : 3.6, K.white); E(x + (o.look || 0), 65, 2.4, 2.8, K.ink); if (!o.wide) { R(x - 6, 60, 12, 3, K.tan1); L(x - 5, 63, x + 5, 63, 1.6, K.ink); } if (mod(t, 2.9) < .13) { E(x, 65, 5.6, 5.6, K.tan1); L(x - 5, 65, x + 5, 65, 1.6, K.ink); } }
-      L(hx - 1 + h, 68, hx - 4 + h, 76, 1.6, K.tan3); L(hx - 4 + h, 76, hx + 2 + h, 77, 1.6, K.tan3); Q([hx - 11 + h, 84, hx - 4 + h, 79, hx + 5 + h, 79, hx + 12 + h, 84, hx + 5 + h, 83, hx - 4 + h, 83], K.hr);
-      if (o.talk && floor(t * 9) % 2) E(hx + h, 88, 5, 3.4, K.mouth); else L(hx - 4 + h, 87, hx + 5 + h, o.sad ? 88 : 86, 1.6, K.tan3); Q([hx - 5, 92, hx + 5, 92, hx + 3, 97, hx - 3, 97], K.hr);
+  function guy(t, o) { // sprite agrandi, plus un bras tendu vers la route, pouce levé
+    const jy = o.wave ? sin(t * 7) * 3 : 0, br = round(sin(t * 2.5) * .8), sk = C('#f0a873'), sd = C('#c97f55');
+    spr(() => {
+      L(226, 104 + br, 184, 117 + jy * .5, 18, C('#2a2d38')); L(181, 117 + jy * .5, 179, 117 + jy * .5, 16, K.o2); L(174, 118 + jy * .5, 138, 114 + jy, 12, sk); shade(sk, () => L(180, 124 + jy * .5, 138, 120 + jy, 5, sd));
+      rr2(114, 104 + jy, 25, 20, 5, sk); L(128, 107 + jy, 127, 91 + jy, 7.5, sk); for (let i = 0; i < 3; i++) L(115, 110 + i * 5 + jy, 127, 110 + i * 5 + jy, 1.2, sd); E(142, 115 + jy, 3, 7, K.goldD); E(142, 114 + jy, 2, 5.4, K.gold);
     });
+    perso(P2.deux[o.wide ? WIDE : o.talk && moving(t) ? TALK : N], 192, 18 + br, false);
+    rr2(226, 97 + br, 28, 26, 3, C('#2a2d38')); stihl(214, 105 + br, .82, K.o2); // le t-shirt du dessin
+    spr(() => { for (let i = 0; i <= 13; i++) { const k = i / 13; E(219 + k * 31, 87 + br + sin(k * PI) * 13 - k * 5, 2.2, 2.2, i % 2 ? K.gold : K.goldD); } });
   }
   function roadside(t) {
     put(skyA); strip(hills, 90); for (let i = 0; i < 9; i++) at(8 + i * 42, 128, () => { R(-2, -14, 4, 16, K.trunk); E(0, -22, 13 + rnd(i) * 5, 13 + rnd(i + 4) * 5, K.leafD); E(-2, -25, 11, 10, K.leaf); E(-5, -29, 4, 3, K.leafL); });
@@ -298,8 +294,8 @@
   function scene5(t) {
     const a = t - 19.7; roadside(t); const far = seg(a, 1.6, 4.8);
     if (far > 0) { const s = .08 + far * .4, y = 129 + far * 12, x = 42 + far * 26 + (floor(t * 12) % 2 ? .6 : 0); spr(() => { for (let i = 0; i < 9; i++) { const q = mod(t * 1.8 + i / 9, 1); puff(x + (i % 2 ? 1 : -1) * q * 26 * s * 2.4, y - 4 - q * 26 * s, (4 + q * 12) * s * 1.8, K.dstL, K.dst); } }, K.dstD); spr(() => vanFace(x, y, s, t, floor(t * 5) % 2)); if (floor(t * 5) % 2 && far > .3) glow(x, y - 20 * s, 8 + far * 8, K.white); }
-    spr(() => guy(t, { wave: a > 1, talk: a > .5 && a < 3.2, look: a > 3.4 || a < .5 ? -2 : 0 }));
-    bubble(['YA LES COLLÈGUES', 'VASY JE FAIS', 'DU STOP'], 56, 8, 214, 78, t, 20.2, 24.2);
+    guy(t, { wave: a > 1, talk: a > .5 && a < 3.2 });
+    bubble(['YA LES COLLÈGUES', 'VASY JE FAIS', 'DU STOP'], 46, 6, 202, 70, t, 20.2, 24.2);
   }
 
   // ---------- Case 6 : VROOUMM ----------
@@ -309,21 +305,21 @@
     if (a > .5 && a < 4) for (let i = 0; i < 30; i++) { const q = i / 30 * PI * 2 + .05, r = 30 + rnd(i + floor(t * 12)) * 22; L(VX + cos(q) * r, VY + sin(q) * r, VX + cos(q) * (r + 70), VY + sin(q) * (r + 70), i % 3 ? 1.4 : 3, K.white); }
     if (a > .5 && a < 4) { const s = mix(1.4, .1, far), x = mix(-20, VX, far), y = mix(190, VY + 6, far); spr(() => at(x, y, () => { R(-26, -8, 13, 10, K.d4); R(13, -8, 13, 10, K.d4); R(-28, -74, 56, 68, K.w1); shade(K.w1, () => { R(-28, -30, 56, 5, K.o2); R(-28, -14, 56, 9, K.w3); R(-1, -74, 2, 60, K.w3); }); R(-23, -66, 19, 20, K.d2); R(4, -66, 19, 20, K.d2); R(-28, -28, 6, 12, K.red); R(22, -28, 6, 12, K.red); R(-8, -22, 16, 6, K.white); }, s, s)); }
     // l'auto-stoppeur, couvert de poussière
-    into(gb, () => { gb.d.fill(0); }); into(gb, () => spr(() => guy(t, { sad: dusty, wide: dusty, look: a < 5 ? -2 : 0, talk: a > 6 && a < 7.2 })));
+    into(gb, () => { gb.d.fill(0); }); into(gb, () => guy(t, { wide: dusty }));
     const gx = a < .45 ? 0 : round(sin(t * 40) * 2 * (1 - seg(a, .5, 1.4)));
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = gb.d[y * W + x]; if (!c) continue; let q = c; if (dusty && c !== K.ink && c !== K.white) { const g = ((c & 255) * 3 + (c >> 8 & 255) * 5 + (c >> 16 & 255)) / 9; q = g < 60 ? K.dstD : g < 150 ? K.dst : K.dstL; if (rnd(x + y * W) < .1) q = c; } px(x + gx, y, q); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = gb.d[y * W + x]; if (!c) continue; let q = c; if (dusty && c !== K.ink && (c >> 16 & 255) < 215) { const g = ((c & 255) * 3 + (c >> 8 & 255) * 5 + (c >> 16 & 255)) / 9; q = g < 60 ? K.dstD : g < 150 ? K.dst : K.dstL; if (rnd(x + y * W) < .1) q = c; } px(x + gx, y, q); }
     // nuage : du point de fuite vers la droite
     if (th > 0) {
       const col = [[K.dst, K.dstD], [K.dstL, K.dst]];
       spr(() => { for (let i = 0; i < 64; i++) { const k = i / 63, X = mix(VX + 14, 330, k ** .9), sp = mix(3, 82, k), Y = mix(VY + 2, 112, k) + (rnd(i) - .5) * 2 * sp + sin(t * 2 + i) * 2 - (1 - th) * 30 * rnd(i + 3), r = mix(6, 42, k) * (.75 + rnd(i + 20) * .5) * cl(th * 1.6 - rnd(i + 60) * .6); if (r > 1 && a > .3 + (1 - k) * .5) puff(X, Y, r, ...col[i % 3 ? 0 : 1]); } }, K.dstD, 2);
       for (let i = 0; i < 16; i++) { const y = 60 + rnd(i) * 110, x = 150 + rnd(i + 9) * 110 + mod(t * 40 * (1 + rnd(i)), 40); if (th > .9) L(x, y, x + 20 + rnd(i + 2) * 30, y, 1.2, i % 2 ? K.dstD : K.dstL); }
-      if (th > .8 && a > 1.5) { const bl = [2.4, 2.75, 3.9].some(b => a > b && a < b + .13), k = back(seg(a, 1.5, 1.75)); spr(() => { for (const f of [-1, 1]) at(236 + f * 14, 66, () => { bl ? L(-11, 0, 11, 0, 3, K.ink) : (E(0, 0, 13, 14, K.white), E(a > 3.2 ? 0 : -5, 1, 3, 3.6, K.ink)); }, k, k); }, K.ink, 2); }
+      if (th > .8 && a > 1.5) { const bl = [2.4, 2.75, 3.9].some(b => a > b && a < b + .13), k = back(seg(a, 1.5, 1.75)); spr(() => { for (const f of [-1, 1]) at(224 + f * 14, 60, () => { bl ? L(-11, 0, 11, 0, 3, K.ink) : (E(0, 0, 13, 14, K.white), E(a > 3.2 ? 0 : -5, 1, 3, 3.6, K.ink)); }, k, k); }, K.ink, 2); }
     }
     // passage éclair au premier plan
     if (a < .62) { const x = mix(420, -420, seg(a, 0, .6)); speed(340, 10, 170, -1, t, 26); spr(() => at(x, 210, () => { Q([-110, -170, -70, -190, 330, -190, 330, -20, -130, -20, -130, -90], K.w1); shade(K.w1, () => { R(-140, -80, 480, 14, K.o2); R(-140, -50, 480, 40, K.w2); }); Q([-98, -160, -66, -176, -10, -176, -10, -110, -112, -110], K.d2); wheel2(-60, -26, 32, -t * 30); wheel2(240, -26, 32, -t * 30); })); }
-    if (a > .35 && a < 4.4) boomText('VROOUMM!', 34, 14, 5, 25.35, t, K.white, .06);
-    if (a > 6 && a < 7.3) spr(() => { for (let i = 0; i < 6; i++) { const q = mod(t * 1.5 + i / 6, 1); puff(228 - q * 46, 88 + sin(i * 2) * 5 - q * 10, 3 + q * 6, K.dstL, K.dst); } }, K.dstD);
-    if (a > 6) { big('KOF', 180, 58, 2, 31, t, K.white, K.dstD, .04); big('KOF', 164, 38, 2, 31.5, t, K.white, K.dstD, .04); }
+    if (a > .35 && a < 4.4) boomText('VROOUMM!', 34, 6, 5, 25.35, t, K.white, .06);
+    if (a > 6 && a < 7.3) spr(() => { for (let i = 0; i < 6; i++) { const q = mod(t * 1.5 + i / 6, 1); puff(208 - q * 46, 72 + sin(i * 2) * 5 - q * 10, 3 + q * 6, K.dstL, K.dst); } }, K.dstD);
+    if (a > 6) { big('KOF', 160, 52, 2, 31, t, K.white, K.dstD, .04); big('KOF', 144, 30, 2, 31.5, t, K.white, K.dstD, .04); }
   }
 
   const CUT = [5.5, 11, 15, 19.7], SC = [[5.5, scene1], [11, scene2], [15, scene3], [19.7, scene4], [25, scene5], [99, scene6]];
@@ -333,7 +329,7 @@
     const d = screen.d; let k = 0; if (t > 7.5 && t < 7.7 || t > 8.5 && t < 8.7 || t > 9.4 && t < 9.6) k = 3; if (t > 12.8 && t < 15) k = 1.5; if (t > 15.4 && t < 18.8) k = 1.2; if (t > 24.3 && t < 25) k = 2; if (t >= 25 && t < 26.2) k = 6 * (1 - (t - 25) / 1.2);
     if (k) { const f = floor(t * 24), sx = round((rnd(f) - .5) * 2 * k), sy = round((rnd(f + 99) - .5) * 2 * k); tmp.set(d); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) d[y * W + x] = tmp[cl(y + sy, 0, H - 1) * W + cl(x + sx, 0, W - 1)]; }
     for (const c of CUT) { const q = 1 - abs(t - c) / .22; if (q > 0) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (abs(mod(x + y, 32) - 16) < q * 17) d[y * W + x] = K.ink; }
-    const r = t < .5 ? out(t / .5) * 200 : t > DUR - 1 ? (t < DUR - .55 ? mix(230, 34, out(seg(t, DUR - 1, DUR - .6))) : mix(34, 0, seg(t, DUR - .4, DUR - .12))) : 999, cx = t < 5 ? 160 : 236, cy = t < 5 ? 90 : 70;
+    const r = t < .5 ? out(t / .5) * 200 : t > DUR - 1 ? (t < DUR - .55 ? mix(230, 34, out(seg(t, DUR - 1, DUR - .6))) : mix(34, 0, seg(t, DUR - .4, DUR - .12))) : 999, cx = t < 5 ? 160 : 230, cy = t < 5 ? 90 : 62;
     if (r < 230) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (hypot(x - cx, y - cy) > r) d[y * W + x] = K.ink;
     return d;
   }
@@ -347,7 +343,7 @@
     const hit = (t, d, v, lp) => hiss(t, d, k => v * (1 - k) ** 2, lp), flat = v => k => v * min(1, k * 20, (1 - k) * 20);
     const speak = (a, b, f, v) => { for (let x = a, i = 0; x < b; x += .085, i++) if (i % 6 !== 5) tone(x, .06, f * (1 + rnd(i + a) * .35), v, pul, .5); };
     tone(0, 5.5, a => 78 + 4 * sin(a * 40), flat(.06), saw); tone(5.5, 5.5, a => 95 + a * 6 + 6 * sin(a * 60), flat(.11), saw); tone(11, 4, (a, k) => 90 + 190 * out(cl((a - .5) / 1.5)) + 4 * sin(a * 70), flat(.1), saw); tone(15, 4.7, a => 84 + 4 * sin(a * 50), flat(.05), saw); hiss(5.5, 5.5, flat(.16), .3);
-    speak(1.4, 2.6, 330, .06); speak(6.9, 8, 170, .08); speak(12.4, 13.8, 340, .06); speak(15.6, 17.4, 360, .085); speak(20.4, 22.8, 210, .06);
+    speak(1.4, 2.6, 230, .06); speak(6.9, 8, 170, .08); speak(12.4, 13.8, 240, .06); speak(15.6, 17.4, 255, .085); speak(20.4, 22.8, 190, .06);
     for (const [x, d] of [[2.6, .12], [2.8, .12], [3.7, .4], [7.4, .35], [7.9, .15], [8.1, .15], [8.6, .6], [9.6, .25], [9.95, .7], [22.9, .15], [23.1, .4]]) { const v = x > 7 && x < 12 ? .13 : .05; tone(x, d, 415, flat(v), sq); tone(x, d, 523, flat(v), sq); }
     [7.6, 8.6, 9.5].forEach(x => hit(x, .25, 1, .15));
     const bs = [45, 45, 48, 45, 50, 48, 45, 43], ml = [69, 0, 72, 71, 69, 0, 76, 74, 72, 0, 71, 69, 68, 71, 69, 0];
