@@ -212,7 +212,7 @@
     spr(() => at(round(look * 3), j, () => { // son bras sur le volant
       L(66, 164, 114, 128, 11, p0.s.a); shade(p0.s.a, () => L(70, 167, 116, 133, 4, p0.s.d)); L(34, 152, 64, 166, 19, p0.t.a); shade(p0.t.a, () => { L(32, 160, 62, 174, 5, p0.t.d); L(34, 145, 60, 157, 1.6, p0.t.l); }); E(117, 124, 7.5, 6.5, p0.s.l); for (let i = 0; i < 3; i++) R(113, 121 + i * 3, 9, 1, p0.s.d);
     }), INK);
-    bubble(["QUES CE QU'IL", 'ME COLLE LUI !'], 6, 8, 70, 62, t, 1.2, 4.9);
+    bubble(["QU'EST-CE QU'IL", 'ME COLLE, LUI !'], 6, 8, 70, 62, t, 1.2, 4.9);
   }
   function rr2(x, y, w, h, r, c) { R(x + r, y, w - 2 * r, h, c); R(x, y + r, w, h - 2 * r, c); for (const a of [x + r, x + w - r]) for (const b of [y + r, y + h - r]) E(a, b, r, r, c); }
 
@@ -224,7 +224,7 @@
     spr(() => { for (let i = 0; i < 14; i++) { const q = mod(t * 2.4 + i / 14, 1); puff(cx - 6 - q * 60, 160 - q * 10, 3 + q * 7, K.paper, K.g1); puff(vx - 70 - q * 50, 164 - q * 12, 4 + q * 8, K.paper, K.g1); } }, C('#8d87ab'));
     car(cx, 167, t, 1.15); van(vx, 173, t, a > 1.3 && a < 4.6 && moving(t));
     if (bump > .3) for (let i = 0; i < 7; i++) { const q = -1.6 + i * .5; L(190 + cos(q) * 8, 126 + sin(q) * 8, 190 + cos(q) * 18, 126 + sin(q) * 18, 2, K.yel); }
-    bubble(['AVANCE LAA !'], 34, 3, 112, 42, t, 6.7, 10.7, K.red);
+    bubble(['AVANCE, LÀ !'], 34, 3, 112, 42, t, 6.7, 10.7, K.red);
     const bp = seg(a, 1.9, 2.1) * (floor((a - 1.9) * 2.2) % 2 ? .86 : 1); if (bp > 0 && a < 5.3) {
       const s = back(bp); spr(() => at(240, 48, () => { const p = []; for (let i = 0; i < 28; i++) { const q = i / 28 * PI * 2, r = i % 2 ? 24 : 36 + rnd(i + floor(t * 10)) * 5; p.push(cos(q) * r * 1.25, sin(q) * r * .8); } Q(p, K.yel); Q([-22, 14, -8, 20, -34, 48, -30, 32, -40, 30], K.yel); Q(p.map(v => v * .8), K.white); }, s, s), K.ink, 2);
       if (bp > .8) big('BIP!', 242, 38, 2.4, 7.45, t, K.red, K.white, 0);
@@ -242,7 +242,7 @@
     wideC('KM/H', X, Y + 17, K.w4);
     const q = an(v), nx = cos(q), ny = sin(q); spr(() => { Q([X - nx * 14 - ny * 4, Y - ny * 14 + nx * 4, X - nx * 14 + ny * 4, Y - ny * 14 - nx * 4, X + nx * 60 + ny * .8, Y + ny * 60 - nx * .8, X + nx * 60 - ny * .8, Y + ny * 60 + nx * .8], K.red); E(X, Y, 8, 8, K.d2); E(X - 2, Y - 2, 3, 3, K.w3); });
     if (a > 1.6) for (let i = 0; i < 3; i++) { const z = q - .16 - i * .09; L(X + cos(z) * 44, Y + sin(z) * 44, X + cos(z) * 58, Y + sin(z) * 58, 1.3, K.o2); }
-    bubble(['IL EST FOU CE MEC !'], 85, 6, 160, 45, t, 12.2, 14.9);
+    bubble(['IL EST FOU, CE MEC !'], 85, 6, 160, 45, t, 12.2, 14.9);
   }
   const wideC = (s, cx, y, c) => wide(s, round(cx - len(s) / 2), y, c);
 
@@ -257,7 +257,7 @@
     at(X, Y - op, () => head(0, t, false, { mad: true, grit: op }), zz, zz, sin(t * 6) * .025);
     if (a > .4) { const s = 1 + sin(t * 14) * .15; spr(() => at(66, 30 + j, () => { for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { L(x * 3, y * 8, x * 3, y * 3, 2.6, K.red); L(x * 3, y * 3, x * 8, y * 3, 2.6, K.red); } }, s, s), K.white); } // veine
     if (a > .4) spr(() => { for (let i = 0; i < 6; i++) { const q = mod(t * 2 + i / 6, 1); puff((i % 2 ? 62 : 184) + (i % 2 ? -1 : 1) * q * 26, 84 - q * 26, 9 * sin(q * PI), K.white, K.g1); } }, K.g3);
-    bubble(["C'EST LIMITÉ", 'À 30 ENFOIRÉ !'], 206, 14, 148, 112, t, 15.4, 19.4, K.red);
+    bubble(["C'EST LIMITÉ", 'À 30, ENFOIRÉ !'], 206, 14, 148, 112, t, 15.4, 19.4, K.red);
   }
 
   // ---------- L'auto-stoppeur ----------
@@ -288,7 +288,7 @@
   function scene5(t) {
     const a = t - 19.7; roadside(t);
     guy(t, { wave: a > 1, talk: a > .5 && a < 3.2 });
-    bubble(['YA LES COLLÈGUES', 'VASY JE FAIS', 'DU STOP'], 46, 6, 224, 80, t, 20.2, 24.2);
+    bubble(['Y A LES COLLÈGUES,', 'VAS-Y, JE FAIS', 'DU STOP !'], 46, 6, 224, 80, t, 20.2, 24.2);
   }
 
   // ---------- Case 6 : VROOUMM ----------
