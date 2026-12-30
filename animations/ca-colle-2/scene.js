@@ -285,8 +285,7 @@
 
   // ---------- Case 5 : le stop ----------
   function scene5(t) {
-    const a = t - 19.7; roadside(t); const far = seg(a, 1.6, 4.8);
-    if (far > 0) { const s = .08 + far * .4, y = 129 + far * 12, x = 42 + far * 26 + (floor(t * 12) % 2 ? .6 : 0); spr(() => { for (let i = 0; i < 9; i++) { const q = mod(t * 1.8 + i / 9, 1); puff(x + (i % 2 ? 1 : -1) * q * 26 * s * 2.4, y - 4 - q * 26 * s, (4 + q * 12) * s * 1.8, K.dstL, K.dst); } }, K.dstD); spr(() => vanFace(x, y, s, t, floor(t * 5) % 2)); if (floor(t * 5) % 2 && far > .3) glow(x, y - 20 * s, 8 + far * 8, K.white); }
+    const a = t - 19.7; roadside(t);
     guy(t, { wave: a > 1, talk: a > .5 && a < 3.2 });
     bubble(['YA LES COLLÈGUES', 'VASY JE FAIS', 'DU STOP'], 46, 6, 224, 80, t, 20.2, 24.2);
   }
