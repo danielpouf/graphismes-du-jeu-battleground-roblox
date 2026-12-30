@@ -68,7 +68,7 @@
   }
   const px2 = (x, y, q) => R(x, y, 1, 1, q);
   function eyes(i, x, y, w, blink, look = 0, o = {}) {
-    const p = P[i]; for (const f of [-1, 1]) { const X = f * x; if (o.wide) { E(X, y, 5, 5.4, INK); E(X, y, 4.2, 4.6, K.white); E(X, y, 1.4, 1.6, INK); continue; } if (blink) { R(X - w, y, w * 2, 1, p.s.e); continue; }
+    const p = P[i]; for (const f of [-1, 1]) { const X = f * x; if (o.wide) { E(X, y, 5, 5.4, INK); E(X, y, 4.2, 4.6, K.white); E(X + look, y, 1.6, 1.9, K.ink); continue; } if (blink) { R(X - w, y, w * 2, 1, p.s.e); continue; }
       R(X - w, y - 1, w * 2, 3, K.white); R(X - 1 + look, y - 1, 3, 3, i === 2 ? C('#4a6a8a') : C('#4a2c20')); R(X + look, y - 1, 1, 2, INK); R(X - w, y - 2, w * 2, 1, INK); R(X - w, y + 2, w * 2, 1, p.s.d); if (o.mad) { Q([X - f * 4, y - 3, X + f * 4, y - 3, X - f * 4, y + 1], p.s.d); L(X - f * 3, y + .2, X + f * 3, y - 1.6, 1, INK); } }
   }
   const strand = (pts, w, q) => { for (let k = 0; k < pts.length - 2; k += 2) L(pts[k], pts[k + 1], pts[k + 2], pts[k + 3], w, q); };
@@ -103,9 +103,9 @@
       spr(() => { jaw(1, 15, 22);
         shade(p.s.a, () => { R(-16, -14, 2, 13, h.l); }); shade(p.s.d, () => { R(14, -14, 3, 13, h.m); });
         for (const f of [-1, 1]) { L(f * 3.5, -6, f * 9, -8, 2.6, h.a); L(f * 9, -8, f * 12, -6, 1.6, h.a); }
-        eyes(1, 7, -1, 3, b, 0, o); if (!b && !o.wide) for (const f of [-1, 1]) R(f * 7 - 3, -2, 6, 1, p.s.d);
+        eyes(1, 7, -1, 3, b, o.look || 0, o); if (!b && !o.wide) for (const f of [-1, 1]) R(f * 7 - 3, -2, 6, 1, p.s.d);
         Q([-7, 11, -2, 9, 2, 9, 7, 11, 7, 13, 2, 12, -2, 12, -7, 13], h.a); if (talk) { E(0, 14, 4, 2.4, K.mouth); R(-3, 12, 6, 1, K.white); } else { R(-4, 13, 8, 1, p.s.e); R(-3, 14, 6, 1, p.s.lip); }
-        Q([-3, 18, 3, 18, 2, 22, -2, 22], h.a); shade(p.s.a, () => { for (let k = 0; k < 22; k++) R(floor(-12 + rnd(k) * 20), floor(14 + rnd(k + 9) * 8), 1, 1, p.s.d); });
+        if (o.jaw) { const g = o.jaw * 9; Q([-10, 16, 10, 16, 7, 21 + g, -7, 21 + g], p.s.d); Q([-8, 12, 8, 12, 9, 18, 6, 19 + g, -6, 19 + g, -9, 18], p.s.a); E(0, 13 + g / 2, 5.5, 2.5 + g / 2, K.mouth); R(-4, 12, 8, 1.6, K.white); shade(K.mouth, () => E(0, 15 + g, 4, 3, K.tongue)); } at(0, (o.jaw || 0) * 8, () => Q([-3, 18, 3, 18, 2, 22, -2, 22], h.a)); shade(p.s.a, () => { for (let k = 0; k < 22; k++) R(floor(-12 + rnd(k) * 20), floor(14 + rnd(k + 9) * 8), 1, 1, p.s.d); });
         for (const f of [-1, 1]) { R(f * 15 - (f < 0 ? 2 : 0), 7, 3, 5, GO); R(f * 15 - (f < 0 ? 1 : -1), 8, 1, 2, GD); px2(f * 15 - (f < 0 ? 2 : 0), 7, GL); }
       }, INK);
       spr(() => { // dégradé sur les côtés, volume au-dessus
@@ -202,5 +202,5 @@
     XS.forEach((x, i) => { for (let j = -4; j <= 4; j++) for (let k = -26; k <= 26; k++) if ((k / 26) ** 2 + (j / 4) ** 2 < 1) screen.d[(171 + j) * W + x + k] = C('#a89a86'); });
     XS.forEach((x, i) => draw(i, sel ? sel[i] : [0, 1, 2][p], t, x, 172, screen)); return screen.d;
   }
-  G.PERSO3 = { W, H, DUR, POSES, P, render, draw, buf, head, prof, torso, arm, INK, GO, GD, GL };
+  G.PERSO3 = { W, H, DUR, POSES, P, render, draw, buf, head, prof, torso, arm, legs, INK, GO, GD, GL };
 })(globalThis);

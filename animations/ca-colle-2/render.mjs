@@ -3,6 +3,7 @@
 // node render.mjs 5.2 out.png -> une seule image
 import './moteur.js';
 import './persos.js';
+import './micky.js';
 import './scene.js';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';

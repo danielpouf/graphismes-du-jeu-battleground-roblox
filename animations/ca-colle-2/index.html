@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Ça colle ! Nouveaux personnages</title>
-<meta name="claude:search" content="Planche de bande dessinée au stylo transformée en dessin animé pixel art de 34 secondes, en boucle, avec son 8 bits. Un conducteur bouclé à lunettes se fait coller par une camionnette lancée à toute allure, et un auto-stoppeur finit couvert de poussière. On lance, met en pause et choisit une case.">
+<meta name="claude:search" content="Planche de bande dessinée au stylo transformée en dessin animé pixel art de 50 secondes, en boucle, avec son 8 bits. Un conducteur bouclé à lunettes se fait coller par une camionnette lancée à toute allure, et un auto-stoppeur finit couvert de poussière, avant que Micky lui propose de le déposer sur son petit vélo. On lance, met en pause et choisit une case.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
 <style>
@@ -19,10 +19,10 @@ button[aria-pressed=true],#play{background:var(--org)}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 </style></head><body><main>
 <h1>Ça colle !</h1>
-<canvas id="c" width="320" height="180" role="img" aria-label="Une camionnette colle une petite voiture en klaxonnant. Le conducteur s'énerve : c'est limité à 30. Au bord de la route, un auto-stoppeur lève le pouce et finit dans un nuage de poussière."></canvas>
+<canvas id="c" width="320" height="180" role="img" aria-label="Une camionnette colle une petite voiture en klaxonnant. Le conducteur s'énerve : c'est limité à 30. Au bord de la route, un auto-stoppeur lève le pouce et finit dans un nuage de poussière. Micky arrive alors sur un petit vélo vert à roulettes et propose de le déposer."></canvas>
 <nav aria-label="Lecture"><button id="play">Pause</button><button id="son" aria-pressed="false">Son coupé</button><span id="sc" style="display:contents"></span></nav>
 </main>
-<script src="moteur.js"></script><script src="persos.js"></script><script src="scene.js"></script>
+<script src="moteur.js"></script><script src="persos.js"></script><script src="micky.js"></script><script src="scene.js"></script>
 <script>{
 const { DUR, SCENES, render, audio } = COLLE, $ = i => document.getElementById(i), g = $('c').getContext('2d'), img = g.createImageData(320, 180), px = new Uint32Array(img.data.buffer);
 let t = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = 0, shown = -1, ac, sound, src, on = false;
