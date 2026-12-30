@@ -130,52 +130,44 @@
   const moving = t => floor(t * 9) % 2;
 
   // ---------- La camionnette et la voiture, de profil ----------
-  function wheel2(x, y, r, a) { E(x, y, r, r, K.d4); E(x, y, r * .62, r * .62, K.w3); E(x, y, r * .5, r * .5, K.w2); for (let i = 0; i < 5; i++) L(x, y, x + cos(a + i * 1.257) * r * .5, y + sin(a + i * 1.257) * r * .5, 1.4, K.w4); E(x, y, 2, 2, K.d2); }
-  const VS = 1.3;
-  function van(x, y, t, talk) {
-    const j = round(sin(t * 31) * .9);
-    spr(() => at(round(x), y, () => {
-      at(0, j, () => {
-        Q([-90, -106, 90, -106, 104, -102, 132, -66, 146, -56, 149, -38, 149, -13, -90, -13], K.w1);
-        shade(K.w1, () => { R(-90, -30, 250, 20, K.w2); R(-90, -106, 200, 3, K.white); R(-90, -44, 250, 6, K.o2); Q([134, -66, 150, -56, 150, -46, 136, -56], K.w2); });
-        Q([57, -101, 94, -101, 122, -64, 122, -52, 57, -52], K.d3); Q([60, -98, 92, -98, 118, -64, 118, -55, 60, -55], K.glass);
-        Q([100, -99, 106, -97, 132, -65, 126, -63], K.glassD); L(106, -93, 127, -67, 1.4, K.white);
-        R(53, -103, 1, 89, K.w3); R(125, -52, 1, 24, K.w3); R(59, -49, 9, 3, K.w4); Q([119, -70, 128, -74, 130, -60, 121, -59], K.d2);
-        R(138, -50, 10, 11, K.yelL); R(138, -50, 10, 2, K.white); R(128, -19, 24, 7, K.d1); R(142, -34, 7, 9, K.d2); for (const q of [-32, -29]) R(143, q, 6, 1, K.w3);
-        E(105, -14, 20, 19, K.d3); E(-20, -14, 20, 19, K.d3);
-      });
-      wheel2(105, -14, 16, t * 26); wheel2(-20, -14, 16, t * 26);
-    }, VS, VS));
-    const X = round(x), Y = y + j, hx = X + 101 + (talk ? 3 : 0), hy = Y - 99 + (talk ? 1 : 0);
-    through(() => { // le costaud, de profil, au volant
-      spr(() => { Q([hx - 26, hy + 34, hx - 12, hy + 20, hx + 6, hy + 22, hx + 16, hy + 40, hx - 26, hy + 40], PP[2].t.a); }, INK);
-      at(hx, hy, () => prof(2, t, { talk, mad: true }), 1, 1, talk ? .06 : 0);
-      spr(() => { L(X + 143, Y - 92, X + 136, Y - 70, 4, K.d2); E(X + 139, Y - 80, 4, 4.5, PP[2].s.a); R(X + 136, Y - 81, 5, 1, PP[2].s.d); }, INK);
-    }, (a, b) => { const u = (a - X) / VS, v = (b - Y) / VS; return u >= 60.5 && v >= -98 && v < -55.5 && u < 91.5 + (v + 98) * .765; });
-    L(X + 82, Y - 80, X + 87, Y - 96, 1.6, K.white);
+  const AL = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!#$%&()*+,-./:;<=>?@[]^_{|}~', MK = {};
+  for (const [k, v] of Object.entries({ ...G.MICKY, ...G.VEHICULES })) { const p = v.pal.map(C); MK[k] = { w: v.w, h: v.h, d: Uint32Array.from(v.d, c => c === ' ' ? 0 : p[AL.indexOf(c)]) }; }
+  const stamp = (a, x, y, ok) => { x = round(x); y = round(y); for (let j = 0; j < a.h; j++) for (let i = 0; i < a.w; i++) { const c = a.d[j * a.w + i]; if (c && (!ok || ok(i, j))) px(x + i, y + j, c); } };
+  // Vers la droite : miroir du dessin, en gardant KIKUYU lisible
+  function mirror(a, fix) { const d = new Uint32Array(a.w * a.h); for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) { const q = fix && x >= fix[0] && x <= fix[2] && y >= fix[1] && y <= fix[3] ? fix[0] + fix[2] - x : x; d[y * a.w + a.w - 1 - x] = a.d[y * a.w + q]; } return { w: a.w, h: a.h, d }; }
+  function double(a) { // Scale2x : agrandit sans gros blocs
+    const w = a.w, h = a.h, d = new Uint32Array(w * h * 4), g = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : a.d[y * w + x];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const e = g(x, y), B = g(x, y - 1), D = g(x - 1, y), F = g(x + 1, y), U = g(x, y + 1), o = B !== U && D !== F, i = y * 4 * w + x * 2; d[i] = o && D === B ? D : e; d[i + 1] = o && B === F ? F : e; d[i + 2 * w] = o && D === U ? D : e; d[i + 2 * w + 1] = o && U === F ? F : e; }
+    return { w: w * 2, h: h * 2, d };
   }
-  function car(x, y, t, sc = 1) {
-    const j = round(sin(t * 27 + 2));
-    spr(() => at(round(x), y, () => {
-      at(0, j, () => {
-        Q([0, -20, 3, -36, 14, -41, 30, -62, 78, -62, 100, -41, 124, -34, 129, -20, 127, -10, 2, -10], K.t1); shade(K.t1, () => { R(0, -20, 130, 12, K.t2); R(0, -13, 130, 5, K.t3); R(28, -62, 52, 2, K.white); });
-        Q([15, -40, 30, -59, 37, -59, 27, -40], K.d2); Q([31, -40, 40, -58, 56, -58, 56, -40], K.glassD); Q([59, -40, 59, -58, 76, -58, 94, -40], K.glassD);
-        shade(K.glassD, () => at(74, -47, () => { const p = PP[0]; // le bouclé en tout petit : du premier plan vers le fond
-          R(2, -2, 5, 1, INK); R(2, 1, 5, 1, INK); R(2, -2, 1, 4, INK); R(6, -2, 1, 4, INK); R(4, -1, 1, 2, INK); R(-3, -2, 5, 1, INK); E(-4, -4, 5, 5, p.h.a); E(-6, 1, 4, 4, p.h.a); Q([-6, -9, 4, -9, 6, -4, 2, -3, -2, 0], p.h.a); Q([-3, -7, 6, -7, 6, -1, 9, 2, 7, 3, 7, 6, 4, 8, -3, 8], p.s.a); Q([-12, 12, -6, 5, 3, 7, 7, 12], p.t.a); }));
-        shade(K.glassD, () => { L(87, -40, 93, -56, 1.6, K.glass); L(34, -40, 42, -56, 2, K.glass); });
-        R(57, -40, 1, 28, K.t3); R(62, -34, 7, 2, K.t3); R(1, -34, 6, 9, K.red); R(1, -34, 6, 2, C('#ff9a8a')); R(121, -31, 7, 7, K.yelL); R(-3, -17, 10, 6, K.d1); R(121, -17, 10, 6, K.d1); R(-4, -9, 8, 3, K.w4);
-        E(26, -11, 14, 13, K.d3); E(100, -11, 14, 13, K.d3);
-      });
-      wheel2(26, -10, 11, t * 30); wheel2(100, -10, 11, t * 30);
-    }, sc, sc));
+  const VAN = mirror(MK.kikuyu, [13, 45, 60, 54]), CAR = mirror(MK.bleue), VAN2 = double(MK.kikuyu);
+  function hub(x, y, rx, ry, a, bg, fg, s = 1) { E(x, y, rx, ry, bg); shade(bg, () => { for (let i = 0; i < 5; i++) { const q = a + i * 1.257; L(x, y, x + cos(q) * rx, y + sin(q) * ry, 1.5 * s, fg); } }); E(x, y, 1.6 * s, 2 * s, K.d2); }
+  function van(x, y, t, talk) { // x, y : bas gauche ; le costaud passe la tête par la fenêtre
+    const X = round(x), Y = round(y) - 109 + round(sin(t * 31) * .9), p = PP[2], w = VAN.w - 1;
+    stamp(VAN, X, Y); hub(X + w - 102, Y + 88.5, 5.5, 9.5, t * 26, K.w2, K.w4); hub(X + w - 155.5, Y + 81.5, 4, 8.5, t * 26, K.w2, K.w4);
+    const hx = X + 84 + (talk ? 2 : 0), hy = Y + 17 + (talk ? 1 : 0);
+    spr(() => { Q([X + 69, Y + 37, X + 72, Y + 31, hx - 6, hy + 14, hx + 5, hy + 14, X + 92, Y + 34, X + 93, Y + 39, X + 69, Y + 39], p.t.a); }, INK);
+    at(hx, hy, () => prof(2, t, { talk, mad: true }), .75, .75, talk ? .08 : 0);
+    const kn = talk ? sin(t * 22) * 2.5 : 0; spr(() => { L(X + 73, Y + 38, X + 80, Y + 47, 8, p.t.a); L(X + 80, Y + 47, X + 92, Y + 45 + kn, 6, p.s.a); shade(p.s.a, () => L(X + 80, Y + 50, X + 92, Y + 48 + kn, 2, p.s.d)); E(X + 94, Y + 44 + kn, 3.8, 3.8, p.s.a); }, INK); // il tape sur la portière
   }
-  function vanFace(x, y, s, t, flash) { // vue de face (dans le rétro), origine au sol
+  const GL1 = C('#232b3d'), GL2 = C('#4a5a78');
+  function car(x, y, t) {
+    const X = round(x), Y = round(y) - 108 + round(sin(t * 27 + 2)), w = CAR.w - 1, win = (a, b) => { const u = a - X, v = b - Y, c = u >= 0 && v >= 0 && u <= w ? CAR.d[v * CAR.w + u] : 0; return u >= w - 141 && u <= w - 111 && v < 34 && (c === GL1 || c === GL2); };
+    stamp(CAR, X, Y); for (let b = Y; b < Y + 34; b++) for (let a = X + w - 141; a <= X + w - 111; a++) if (win(a, b)) px(a, b, a - X + (b - Y) * .6 > 62 ? K.glassD : C('#7fb0cf'));
+    through(() => { spr(() => Q([X + 30, Y + 36, X + 38, Y + 27, X + 50, Y + 28, X + 56, Y + 36], PP[0].t.a), INK); at(X + 46, Y + 19, () => prof(0, t, { mad: true }), .54, .54); }, win); // le bouclé au volant
+    hub(X + w - 97.5, Y + 84, 9.5, 13.5, t * 30, K.d1, K.w4, 1.4); hub(X + w - 162.5, Y + 64, 4.5, 9, t * 30, K.d1, K.w4);
+  }
+  function vanFace(x, y, s, t, flash) { // la camionnette de face (dans le rétro), origine au sol
+    const g = K.w2, d = C('#1f2a33');
     at(x, y, () => {
-      R(-27, -8, 13, 10, K.d4); R(14, -8, 13, 10, K.d4); Q([-29, -40, -25, -72, 25, -72, 29, -40, 30, -6, -30, -6], K.w1); shade(K.w1, () => { R(-32, -14, 64, 9, K.w2); R(-32, -30, 64, 4, K.o2); });
-      Q([-25, -42, -21, -67, 21, -67, 25, -42], K.d2); E(9, -53, 12, 13, PP[2].h.d); E(9, -50, 8, 9, PP[2].s.a); Q([-3, -48, -2, -60, 7, -67, 17, -64, 21, -56, 20, -48, 17, -56, 13, -53, 11, -58, 7, -53, 5, -57, 1, -53], PP[2].h.a); for (const f of [-1, 1]) { R(9 + f * 4 - 3, -52, 6, 1.6, C('#2f4a90')); R(9 + f * 4 - 1.5, -50.4, 3, 2.4, K.white); R(9 + f * 4 - .6, -50.4, 1.4, 2.4, INK); } R(5, -46, 8, 3, K.white); R(4, -47, 10, 1, K.mouth); R(4, -43, 10, 1, K.mouth);
-      R(-37, -46, 7, 11, K.d2); R(30, -46, 7, 11, K.d2); R(-13, -25, 26, 11, K.d3); for (let i = 0; i < 3; i++) R(-11, -23 + i * 3, 22, 1, K.w3);
-      E(-21, -20, 6, 5, flash ? K.white : K.yelL); E(21, -20, 6, 5, flash ? K.white : K.yelL);
+      R(-27, -9, 12, 11, K.d4); R(15, -9, 12, 11, K.d4); Q([-30, -42, -24, -76, -20, -79, 20, -79, 24, -76, 30, -42, 31, -6, -31, -6], K.w1); shade(K.w1, () => { R(-32, -10, 64, 5, g); R(-32, -43, 64, 1.5, g); });
+      Q([-26, -48, -21, -74, 21, -74, 26, -48], d); Q([-22, -52, -18, -72, -9, -72, -12, -52], C('#8fa3a8')); E(9, -58, 12, 13, PP[2].h.d); E(9, -55, 8, 9, PP[2].s.a); Q([-3, -53, -2, -65, 7, -72, 17, -69, 21, -61, 20, -53, 17, -61, 13, -58, 11, -63, 7, -58, 5, -62, 1, -58], PP[2].h.a);
+      for (const f of [-1, 1]) { R(9 + f * 4 - 3, -57, 6, 1.6, C('#2f4a90')); R(9 + f * 4 - 1.5, -55.4, 3, 2.4, K.white); R(9 + f * 4 - .6, -55.4, 1.4, 2.4, INK); } R(5, -51, 8, 3, K.white); R(4, -52, 10, 1, K.mouth); R(4, -48, 10, 1, K.mouth);
+      R(-37, -58, 6, 11, K.d2); R(31, -58, 6, 11, K.d2);
+      R(-30, -29, 60, 11, K.d2); R(-14, -26, 28, 1.5, K.w4); R(-14, -22, 28, 1.5, K.w4); R(-31, -29, 5, 11, K.org); R(26, -29, 5, 11, K.org); for (const f of [-1, 1]) { R(f * 20 - 6, -29, 12, 11, K.w3); E(f * 20, -23.5, 5.4, 5.4, flash ? K.white : K.yelL); }
+      R(-12, -15, 24, 7, K.d2); R(-9, -12.5, 18, 2, K.white);
     }, s, s);
+    if (s > .5) { const KI = { K: '101101110101101', I: '111010010010111', U: '101101101101111', Y: '101101010010010' }; [...'KIKUYU'].forEach((c, i) => [...KI[c]].forEach((b, j) => { if (b === '1') R(round(x) - 11 + i * 4 + j % 3, round(y - 40 * s) + floor(j / 3), 1, 1, C(['#a9c51f', '#7fb524', '#4a9e2b', '#2a8a34', '#167a3a'][floor(j / 3)])); })); }
   }
 
   // ---------- Case 1 : dans la voiture ----------
@@ -186,6 +178,7 @@
     at(0, j, () => {
       // montants, toit, tableau de bord
       Q([0, -4, 320, -4, 320, 16, 262, 9, 40, 9, 0, 20], K.d2); Q([286, 0, 330, 0, 330, 190, 306, 190, 300, 118, 270, 9], K.d3); Q([300, 24, 316, 60, 324, 112, 312, 112], K.glass);
+      Q([20, 122, 60, 112, 130, 108, 225, 108, 270, 112, 300, 122], C('#2462ab')); Q([70, 113, 130, 109, 210, 109, 150, 113], C('#3f8fd8'));
       Q([0, 124, 60, 117, 250, 117, 330, 126, 330, 190, 0, 190], K.d2); Q([0, 124, 60, 117, 250, 117, 330, 126, 330, 131, 0, 130], K.d1); R(140, 131, 62, 34, K.d3); R(145, 135, 52, 15, C('#1d5a4a')); R(148, 139, 3 + floor(t * 5) % 4 * 6, 2, K.t1); R(148, 143, 9 + floor(t * 7) % 5 * 6, 2, K.t1); for (const x of [150, 171, 192]) { E(x, 158, 4, 4, K.w4); R(x, 154, 1, 4, K.white); }
       Q([215, 180, 218, 152, 228, 145, 276, 145, 287, 152, 291, 180], K.d4); shade(K.d4, () => { for (let x = 222; x < 290; x += 6) R(x, 148, 2, 40, K.d3); });
     });
@@ -219,15 +212,15 @@
   // ---------- Case 2 : pare-chocs contre pare-chocs ----------
   function scene2(t) {
     const a = t - 5.5; street(t * 420, t);
-    const bump = [2.1, 3.1, 4].reduce((s, b) => s + max(0, 1 - abs(a - b) * 5), 0), vx = mix(-250, -12, back(seg(a, .1, 1.2))) + bump * 9, cx = 200 + sin(t * 3) * 3 + bump * 6;
+    const bump = [2.1, 3.1, 4].reduce((s, b) => s + max(0, 1 - abs(a - b) * 5), 0), vx = mix(-260, -34, back(seg(a, .1, 1.2))) + bump * 9, cx = 160 + sin(t * 3) * 3 + bump * 6;
     speed(W + 10, 20, 140, -1, t, 9); speed(150, 30, 120, -1, t + 3, 7);
-    spr(() => { for (let i = 0; i < 14; i++) { const q = mod(t * 2.4 + i / 14, 1); puff(cx - 6 - q * 60, 160 - q * 10, 3 + q * 7, K.paper, K.g1); puff(vx - 70 - q * 50, 164 - q * 12, 4 + q * 8, K.paper, K.g1); } }, C('#8d87ab'));
-    car(cx, 167, t, 1.15); van(vx, 173, t, a > 1.3 && a < 4.6 && moving(t));
-    if (bump > .3) for (let i = 0; i < 7; i++) { const q = -1.6 + i * .5; L(190 + cos(q) * 8, 126 + sin(q) * 8, 190 + cos(q) * 18, 126 + sin(q) * 18, 2, K.yel); }
-    bubble(['AVANCE, LÀ !'], 34, 3, 112, 42, t, 6.7, 10.7, K.red);
+    spr(() => { for (let i = 0; i < 14; i++) { const q = mod(t * 2.4 + i / 14, 1); puff(cx + 4 - q * 50, 138 - q * 8, 3 + q * 7, K.paper, K.g1); puff(vx + 10 - q * 50, 158 - q * 12, 4 + q * 8, K.paper, K.g1); } }, C('#8d87ab'));
+    E(cx + 88, 168, 86, 6, K.roadD); E(vx + 92, 171, 92, 6, K.roadD); car(cx, 170, t); van(vx, 174, t, a > 1.3 && a < 4.6 && moving(t));
+    if (bump > .3) for (let i = 0; i < 7; i++) { const q = -1.6 + i * .5; L(154 + cos(q) * 8, 128 + sin(q) * 8, 154 + cos(q) * 18, 128 + sin(q) * 18, 2, K.yel); }
+    bubble(['AVANCE, LÀ !'], 8, 5, 58, 60, t, 6.7, 10.7, K.red);
     const bp = seg(a, 1.9, 2.1) * (floor((a - 1.9) * 2.2) % 2 ? .86 : 1); if (bp > 0 && a < 5.3) {
-      const s = back(bp); spr(() => at(240, 48, () => { const p = []; for (let i = 0; i < 28; i++) { const q = i / 28 * PI * 2, r = i % 2 ? 24 : 36 + rnd(i + floor(t * 10)) * 5; p.push(cos(q) * r * 1.25, sin(q) * r * .8); } Q(p, K.yel); Q([-22, 14, -8, 20, -34, 48, -30, 32, -40, 30], K.yel); Q(p.map(v => v * .8), K.white); }, s, s), K.ink, 2);
-      if (bp > .8) big('BIP!', 242, 38, 2.4, 7.45, t, K.red, K.white, 0);
+      const s = back(bp); spr(() => at(196, 36, () => { const p = []; for (let i = 0; i < 28; i++) { const q = i / 28 * PI * 2, r = i % 2 ? 24 : 36 + rnd(i + floor(t * 10)) * 5; p.push(cos(q) * r * 1.25, sin(q) * r * .8); } Q(p, K.yel); Q([-22, 14, -8, 20, -34, 48, -30, 32, -40, 30], K.yel); Q(p.map(v => v * .8), K.white); }, s, s), K.ink, 2);
+      if (bp > .8) big('BIP!', 198, 26, 2.4, 7.45, t, K.red, K.white, 0);
     }
   }
 
@@ -302,7 +295,9 @@
     const v = 1.25 / (1 + 40 * seg(a, .5, 3.3) ** 1.5), hw = 3 + 167 * v, vx = 40 + 20 * v + hw * .45, vy = 126 + 54 * v, vs = hw * .38 / 28, th = seg(a, .1, .7) * (1 - seg(a, 4.7, 6.3));
     if (a > .5 && a < 4) for (let i = 0; i < 30; i++) { const q = i / 30 * PI * 2 + .05, r = 30 + rnd(i + floor(t * 12)) * 22; L(VX + cos(q) * r, VY + sin(q) * r, VX + cos(q) * (r + 70), VY + sin(q) * (r + 70), i % 3 ? 1.4 : 3, K.white); }
     sign();
-    if (a > .5 && a < 4) { spr(() => at(vx, vy, () => { R(-26, -8, 13, 10, K.d4); R(13, -8, 13, 10, K.d4); R(-28, -74, 56, 68, K.w1); shade(K.w1, () => { R(-28, -30, 56, 5, K.o2); R(-28, -14, 56, 9, K.w3); R(-1, -74, 2, 60, K.w3); }); R(-23, -66, 19, 20, K.d2); R(4, -66, 19, 20, K.d2); R(-28, -28, 6, 12, K.red); R(22, -28, 6, 12, K.red); R(-8, -22, 16, 6, K.white); }, vs, vs)); }
+    if (a > .5 && a < 4) { spr(() => at(vx, vy, () => { // arrière de la camionnette : cabine, plateau, feux
+      R(-25, -9, 11, 11, K.d4); R(14, -9, 11, 11, K.d4); R(-22, -16, 44, 9, K.d2); Q([-24, -44, -21, -76, -17, -79, 17, -79, 21, -76, 24, -44], K.w1); shade(K.w1, () => R(12, -80, 14, 40, K.w2)); R(-17, -72, 34, 19, K.d2); Q([-14, -55, -8, -70, 0, -70, -6, -55], C('#8fa3a8'));
+      R(-31, -46, 62, 31, K.w1); shade(K.w1, () => { R(-31, -46, 62, 3, K.white); R(-31, -20, 62, 5, K.w2); for (const q of [-20, 0, 20]) R(q - .7, -42, 1.4, 21, K.w3); R(-31, -34, 62, 1.5, K.w2); }); R(-31, -28, 5, 9, K.red); R(26, -28, 5, 9, K.red); R(-9, -15, 18, 6, K.white); }, vs, vs)); }
     // l'auto-stoppeur, couvert de poussière
     const gx = a < .45 ? 0 : round(sin(t * 40) * 2 * (1 - seg(a, .5, 1.4)));
     dusty(() => guy(t, { wide: a > .4 }), gx, a > .9);
@@ -314,16 +309,13 @@
       if (th > .8 && a > 1.5) { const bl = [2.4, 2.75, 3.9].some(b => a > b && a < b + .13), k = back(seg(a, 1.5, 1.75)); spr(() => { for (const f of [-1, 1]) at(GX + f * 14, GY - 2, () => { bl ? L(-11, 0, 11, 0, 3, K.ink) : (E(0, 0, 13, 14, K.white), E(a > 3.2 ? 0 : -5, 1, 3, 3.6, K.ink)); }, k, k); }, K.ink, 2); }
     }
     // passage éclair au premier plan
-    if (a < .62) { const x = mix(420, -420, seg(a, 0, .6)); speed(340, 10, 170, -1, t, 26); spr(() => at(x, 210, () => { Q([-110, -170, -70, -190, 330, -190, 330, -20, -130, -20, -130, -90], K.w1); shade(K.w1, () => { R(-140, -80, 480, 14, K.o2); R(-140, -50, 480, 40, K.w2); }); Q([-98, -160, -66, -176, -10, -176, -10, -110, -112, -110], K.d2); wheel2(-60, -26, 32, -t * 30); wheel2(240, -26, 32, -t * 30); })); }
+    if (a < .62) { const x = mix(330, -400, seg(a, 0, .6)); speed(340, 10, 170, -1, t, 26); stamp(VAN2, x, 4); const p = PP[2]; at(x + 197, 44, () => prof(2, t, { talk: true, mad: true }), -1.15, 1.15); spr(() => { Q([x + 224, 82, x + 220, 68, x + 210, 62, x + 203, 72, x + 192, 74, x + 180, 82], p.t.a); L(x + 215, 80, x + 203, 90, 13, p.t.a); L(x + 203, 91, x + 180, 88, 9, p.s.a); shade(p.s.a, () => L(x + 203, 95, x + 178, 92, 3, p.s.d)); E(x + 177, 87, 6, 6, p.s.a); }, INK); hub(x + 205, 182, 11, 19, -t * 30, K.w2, K.w4, 2); hub(x + 312, 168, 8, 17, -t * 30, K.w2, K.w4, 2); }
     if (a > .35 && a < 4.4) boomText('VROOUMM!', 34, 6, 5, 25.35, t, K.white, .06);
     if (a > 6 && a < 7.3) spr(() => { for (let i = 0; i < 6; i++) { const q = mod(t * 1.5 + i / 6, 1); puff(GX - 18 - q * 46, 84 + sin(i * 2) * 5 - q * 10, 3 + q * 6, K.dstL, K.dst); } }, K.dstD);
     if (a > 6) { big('KOF', 176, 62, 2, 31, t, K.white, K.dstD, .04); big('KOF', 158, 38, 2, 31.5, t, K.white, K.dstD, .04); }
   }
 
   // ---------- Case 7 : la lumière se rallume, Micky arrive avec son bolide ----------
-  const AL = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!#$%&()*+,-./:;<=>?@[]^_{|}~', MK = {};
-  for (const [k, v] of Object.entries(G.MICKY)) { const p = v.pal.map(C); MK[k] = { w: v.w, h: v.h, d: Uint32Array.from(v.d, c => c === ' ' ? 0 : p[AL.indexOf(c)]) }; }
-  const stamp = (a, x, y, ok) => { x = round(x); y = round(y); for (let j = 0; j < a.h; j++) for (let i = 0; i < a.w; i++) { const c = a.d[j * a.w + i]; if (c && (!ok || ok(i, j))) px(x + i, y + j, c); } };
   function micky(bx, by, t, ph, o) { // bx, by : coin du vélo ; ph : angle du pédalier
     const sk = C('#e8a583'), sd = C('#c67d5e'), se = C('#96543f'), sh = C('#2b3553'), shD = C('#1c2338'), shoe = C('#4a4a52'), b = round(sin(ph * 2) * .8 + sin(t * 3) * .5);
     const leg = (f, a) => { // cuisse, mollet, chaussure sur la pédale

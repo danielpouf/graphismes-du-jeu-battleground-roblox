@@ -4,6 +4,7 @@
 import './moteur.js';
 import './persos.js';
 import './micky.js';
+import './vehicules.js';
 import './scene.js';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
