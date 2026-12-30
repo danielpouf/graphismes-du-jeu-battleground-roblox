@@ -277,10 +277,11 @@
     spr(() => { for (let i = 0; i <= 15; i++) { const k = i / 15; E(GX - 18 + k * 36, 100 + br + sin(k * PI) * 13, 2.1, 2.1, i % 2 ? GO : GD); } }, INK); // la grosse chaîne du dessin
     stihl(GX - 21, 125 + br, .86, K.o2);
   }
+  const sign = () => spr(() => { R(20, 74, 4, 57, K.g2); E(22, 70, 14, 14, K.red); E(22, 70, 10, 10, K.white); num(30, 22, 65, 2, K.ink); });
   function roadside(t) {
     put(skyA); strip(hills, 90); for (let i = 0; i < 9; i++) at(8 + i * 42, 128, () => { R(-2, -14, 4, 16, K.trunk); E(0, -22, 13 + rnd(i) * 5, 13 + rnd(i + 4) * 5, K.leafD); E(-2, -25, 11, 10, K.leaf); E(-5, -29, 4, 3, K.leafL); });
     road(0, 40, 126, 3, 170, 60, 0);
-    spr(() => { R(20, 74, 4, 62, K.g2); E(22, 70, 14, 14, K.red); E(22, 70, 10, 10, K.white); num(30, 22, 65, 2, K.ink); });
+    sign();
   }
 
   // ---------- Case 5 : le stop ----------
@@ -292,18 +293,19 @@
 
   // ---------- Case 6 : VROOUMM ----------
   function scene6(t) {
-    const a = t - 25; roadside(t); const VX = 62, VY = 100;
-    const far = out(seg(a, .5, 3.2)), th = seg(a, .1, .7) * (1 - seg(a, 4.7, 6.3)), dusty = a > .5;
+    const a = t - 25; roadside(t); const VX = 41, VY = 127; // point de fuite de la route
+    const v = 1.25 / (1 + 40 * seg(a, .5, 3.3) ** 1.5), hw = 3 + 167 * v, vx = 40 + 20 * v + hw * .45, vy = 126 + 54 * v, vs = hw * .38 / 28, th = seg(a, .1, .7) * (1 - seg(a, 4.7, 6.3)), dusty = a > .9;
     if (a > .5 && a < 4) for (let i = 0; i < 30; i++) { const q = i / 30 * PI * 2 + .05, r = 30 + rnd(i + floor(t * 12)) * 22; L(VX + cos(q) * r, VY + sin(q) * r, VX + cos(q) * (r + 70), VY + sin(q) * (r + 70), i % 3 ? 1.4 : 3, K.white); }
-    if (a > .5 && a < 4) { const s = mix(1.4, .1, far), x = mix(-20, VX, far), y = mix(190, VY + 6, far); spr(() => at(x, y, () => { R(-26, -8, 13, 10, K.d4); R(13, -8, 13, 10, K.d4); R(-28, -74, 56, 68, K.w1); shade(K.w1, () => { R(-28, -30, 56, 5, K.o2); R(-28, -14, 56, 9, K.w3); R(-1, -74, 2, 60, K.w3); }); R(-23, -66, 19, 20, K.d2); R(4, -66, 19, 20, K.d2); R(-28, -28, 6, 12, K.red); R(22, -28, 6, 12, K.red); R(-8, -22, 16, 6, K.white); }, s, s)); }
+    sign();
+    if (a > .5 && a < 4) { spr(() => at(vx, vy, () => { R(-26, -8, 13, 10, K.d4); R(13, -8, 13, 10, K.d4); R(-28, -74, 56, 68, K.w1); shade(K.w1, () => { R(-28, -30, 56, 5, K.o2); R(-28, -14, 56, 9, K.w3); R(-1, -74, 2, 60, K.w3); }); R(-23, -66, 19, 20, K.d2); R(4, -66, 19, 20, K.d2); R(-28, -28, 6, 12, K.red); R(22, -28, 6, 12, K.red); R(-8, -22, 16, 6, K.white); }, vs, vs)); }
     // l'auto-stoppeur, couvert de poussière
-    into(gb, () => { gb.d.fill(0); }); into(gb, () => guy(t, { wide: dusty }));
+    into(gb, () => { gb.d.fill(0); }); into(gb, () => guy(t, { wide: a > .4 }));
     const gx = a < .45 ? 0 : round(sin(t * 40) * 2 * (1 - seg(a, .5, 1.4)));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = gb.d[y * W + x]; if (!c) continue; let q = c; if (dusty && c !== K.ink && (c >> 16 & 255) < 215) { const g = ((c & 255) * 3 + (c >> 8 & 255) * 5 + (c >> 16 & 255)) / 9; q = g < 60 ? K.dstD : g < 150 ? K.dst : K.dstL; if (rnd(x + y * W) < .1) q = c; } px(x + gx, y, q); }
     // nuage : du point de fuite vers la droite
     if (th > 0) {
       const col = [[K.dst, K.dstD], [K.dstL, K.dst]];
-      spr(() => { for (let i = 0; i < 64; i++) { const k = i / 63, X = mix(VX + 14, 330, k ** .9), sp = mix(3, 82, k), Y = mix(VY + 2, 112, k) + (rnd(i) - .5) * 2 * sp + sin(t * 2 + i) * 2 - (1 - th) * 30 * rnd(i + 3), r = mix(6, 42, k) * (.75 + rnd(i + 20) * .5) * cl(th * 1.6 - rnd(i + 60) * .6); if (r > 1 && a > .3 + (1 - k) * .5) puff(X, Y, r, ...col[i % 3 ? 0 : 1]); } }, K.dstD, 2);
+      spr(() => { for (let i = 0; i < 64; i++) { const k = i / 63, X = mix(vx + 28 * vs + 5, 330, k ** .9), sp = mix(3, 82, k), Y = mix(min(vy, 172) - 3, 112, k ** .8) + (rnd(i) - .5) * 2 * sp + sin(t * 2 + i) * 2 - (1 - th) * 30 * rnd(i + 3), r = mix(6, 42, k) * (.75 + rnd(i + 20) * .5) * cl(th * 1.6 - rnd(i + 60) * .6); if (r > 1 && a > .3 + (1 - k) * .5) puff(X, Y, r, ...col[i % 3 ? 0 : 1]); } }, K.dstD, 2);
       for (let i = 0; i < 16; i++) { const y = 60 + rnd(i) * 110, x = 150 + rnd(i + 9) * 110 + mod(t * 40 * (1 + rnd(i)), 40); if (th > .9) L(x, y, x + 20 + rnd(i + 2) * 30, y, 1.2, i % 2 ? K.dstD : K.dstL); }
       if (th > .8 && a > 1.5) { const bl = [2.4, 2.75, 3.9].some(b => a > b && a < b + .13), k = back(seg(a, 1.5, 1.75)); spr(() => { for (const f of [-1, 1]) at(GX + f * 14, GY - 2, () => { bl ? L(-11, 0, 11, 0, 3, K.ink) : (E(0, 0, 13, 14, K.white), E(a > 3.2 ? 0 : -5, 1, 3, 3.6, K.ink)); }, k, k); }, K.ink, 2); }
     }
